@@ -131,7 +131,9 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .sktab th{font-size:10px;color:var(--faint);font-weight:400;text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}
 .sktab th:first-child{text-align:left}
 .sktab td{padding:7px 0;border-bottom:1px solid rgba(50,46,41,.6);text-align:right;font-family:'IBM Plex Mono'}
-.sktab td:first-child{text-align:left;font-family:inherit}
+.sktab td:first-child{text-align:left;font-family:inherit;padding-right:12px;line-height:1.45}
+/* ชื่อรุ่นเต็ม ๆ มีเกรด+ลักษณะผมด้วย ยาวกว่าเดิม — ให้ขึ้นบรรทัดใหม่ได้ ตัวเลขฝั่งขวาห้ามหด (30 พ.ย. 2026) */
+.sktab td:not(:first-child),.sktab th:not(:first-child){white-space:nowrap;padding-left:10px}
 .hide{display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
 .card h2{font-weight:600;font-size:15px;margin:0 0 12px;color:var(--fg);display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -489,7 +491,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P122-VMERGE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P123-STKNAME'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
