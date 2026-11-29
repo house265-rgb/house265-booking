@@ -396,7 +396,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
 /* ===== ตั้งค่า: ใส่ลิงก์ /exec ของโปรเจกต์ระบบใหม่ ===== */
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
 
-var BUILD='P119-QCARD'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
+var BUILD='P122-VMERGE'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
 var TOKEN='', DATA=null, BUSY=false, LAST=null;
 
 /* ---- สถานะ "กำลังทำงาน" ----
@@ -776,8 +776,12 @@ function doReceive(){ if(BUSY)return;
     set_service_size:(PMODE.attach==='own' && !!document.getElementById('setStdSize').checked) };
   if(vSel==='__NEW__'){ var ht=document.getElementById('nvType').value; if(!ht){ toast('เลือกประเภท/เทคนิค',1); return; }
     var gr=document.getElementById('nvGrade').value.trim(), tx=document.getElementById('nvTexture').value.trim();
-    var nm=[ht,(document.getElementById('nvLen').value||'')+'นิ้ว',(gr?('เกรด '+gr):''),tx,document.getElementById('nvColor').value].filter(Boolean).join(' ');
-    base.newVariant={ name:nm, hair_type:ht, length_in:document.getElementById('nvLen').value, color:document.getElementById('nvColor').value,
+    /* ❗ 30 พ.ย. 2026: ช่องสีเคยไม่ตัดช่องว่าง (เกรด/ลักษณะตัดอยู่แล้ว) พิมพ์เกินมา 1 เคาะ = ได้รุ่นใหม่อีกแถว
+     * ของจริง: V000002 กับ V000022 สเปกเดียวกัน ผม 4 QR เลยแตกเป็น 2+2 ลูกค้าจอง 3 QR ไม่ได้
+     * ตัดตั้งแต่หน้าเว็บ และเซิร์ฟเวอร์ยังล้างซ้ำอีกชั้นด้วย specNorm_ */
+    var co=document.getElementById('nvColor').value.replace(/[​-‍⁠﻿]/g,'').replace(/\s+/g,' ').trim();
+    var nm=[ht,(document.getElementById('nvLen').value||'')+'นิ้ว',(gr?('เกรด '+gr):''),tx,co].filter(Boolean).join(' ');
+    base.newVariant={ name:nm, hair_type:ht, length_in:document.getElementById('nvLen').value, color:co,
       grade:gr, texture:tx, grams_per_mad:document.getElementById('nvG').value, strands_per_mad:document.getElementById('nvS').value,
       sell_price_per_mad:0 };   /* ราคาขายมากับส่วน "ราคาขาย" ด้านล่าง ไม่ใช่ที่นี่ — ดู applyStdPrices_ ฝั่งเซิร์ฟเวอร์ */
   } else if(vSel){ base.variant_id=vSel; } else { toast('เลือกหรือสร้างรุ่นสินค้า',1); return; }

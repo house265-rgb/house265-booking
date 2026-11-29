@@ -455,7 +455,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P119-QCARD';
+var BUILD='P122-VMERGE';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -664,11 +664,16 @@ function matchExcept(v,exceptK){ for(var i=0;i<DIMS.length;i++){ var d=DIMS[i]; 
 function optAvail(dim,val){ return variantsAvail().some(function(v){ return matchExcept(v,dim.k) && fieldEq(dim,v[dim.f],val); }); }
 function matchedVariants(){ return variantsForTech().filter(function(v){ for(var i=0;i<DIMS.length;i++){ var d=DIMS[i]; var sv=stKey(d.k); if(sv&&!fieldEq(d,v[d.f],sv))return false; } return true; }); }
 function matchedAvail(){ return matchedVariants().filter(function(v){ return bkStock(v)>0; }); }
+/* ❗ 29 พ.ย. 2026: เดิมหน้าจอ "รวมสต็อกทุกรุ่นที่สเปกตรงกัน" แล้วเอาไปโชว์ว่าคงเหลือเท่าไร
+ *   แต่ 1 คิวจองลงได้รุ่นเดียว (คอลัมน์ variant_id มีช่องเดียว) ตัวเลขบนจอจึงมากกว่าที่จองได้จริง
+ *   เช่นสเปกเดียวกันแตกเป็น 2 แถวในชีต (พิมพ์สีเกินมา 1 เคาะ) รุ่นละ 2 ชุด → จอโชว์ 4 แต่จองได้ 2
+ *   ตอนนี้ยึด "รุ่นที่ว่างมากสุด" ตัวเดียว = ตัวเลขบนจอ = จำนวนที่กดจองผ่านได้จริง */
+function bestMatched(){ return matchedAvail().slice().sort(function(a,b){ return bkStock(b)-bkStock(a); })[0]||null; }
 function resolveVariant(){ var dims=activeDims(), allSel=dims.every(function(d){return !!stKey(d.k);});
-  var ma=matchedAvail();
-  if(allSel && ma.length){ STATE.variantId=String(ma[0].variant_id); return ma.reduce(function(a,v){return a+bkStock(v);},0); }
+  var best=bestMatched();
+  if(allSel && best){ STATE.variantId=String(best.variant_id); return bkStock(best); }
   STATE.variantId=''; return 0; }
-function stockOfSelection(){ return matchedAvail().reduce(function(a,v){return a+bkStock(v);},0); }
+function stockOfSelection(){ var best=bestMatched(); return best?bkStock(best):0; }
 
 /* ---- ซื้อผมที่ร้านเพิ่ม (addon) · byob/move ใช้เทคนิคเดียวกับงานหลัก · removal เลือกเทคนิคเอง · สต็อกแยกจากตัวหลัก ---- */
 function aTech(){ return isRemoval()?String(STATE.addon.technique||''):STATE.technique; }
@@ -972,7 +977,16 @@ function renderStep(){ [].forEach.call(document.querySelectorAll('.step'),functi
   var sEn=stepEn(STEP); document.getElementById('stepLabel').innerHTML='ขั้นที่ '+STEP+' / '+MAXSTEP+' · <b>'+esc(stepName(STEP))+'</b>'+(sEn?(' · '+esc(sEn)):'');
   if(STEP===2){ renderStep2(); updatePriceHint(); }
   if(STEP===3){ prepStep3(); }
-  if(STEP===4){ buildSummary(); }
+  /* ก่อนถึงหน้าสรุป+จ่ายมัดจำ ดึงสต็อกสดอีกรอบ — ลูกค้าอาจกรอกฟอร์มมาหลายสิบนาที
+   * ถ้าของหมดไปแล้วให้รู้ตรงนี้ ดีกว่ารู้ตอนโอนเงินเสร็จแล้วกดยืนยันไม่ผ่าน */
+  if(STEP===4){ buildSummary();
+    if(isNew()&&STATE.variantId) refreshStock().then(function(okNow){
+      if(!okNow||STEP!==4) return;
+      resolveVariant();
+      if(stockOfSelection()<STATE.bundle){ showMsg('ระหว่างที่เลือกอยู่ ผมรุ่นนี้เพิ่งถูกขายไปค่ะ\n\nตอนนี้เหลือ '+
+        qtyUnit(svc(),stockOfSelection())+' กรุณาเลือกจำนวนใหม่นะคะ','ผมรุ่นนี้เหลือไม่พอแล้ว',
+        function(){ STEP=2; renderStep(); }); }
+      else { buildSummary(); refreshNav(); } }); }
   document.getElementById('backBtn').style.visibility=STEP>1?'visible':'hidden';
   refreshNav(); window.scrollTo({top:0,behavior:'smooth'}); }
 function refreshNav(){ var ok=stepValid(), btn=document.getElementById('nextBtn'); btn.disabled=!ok;
@@ -1134,9 +1148,23 @@ function doSubmit(){ var btn=document.getElementById('nextBtn');
       lineUserId:(LINE_PROFILE&&LINE_PROFILE.userId)||'', slipDataUrl:slipUrl||'' });
     callApi('createBooking',payload).then(onBooked).catch(function(){ showMsg('เกิดข้อผิดพลาด กรุณาลองใหม่'); btn.disabled=false; btn.innerText='ยืนยันการจอง'; }); };
   if(file){ fileDataUrl(file).then(go).catch(function(){ go(''); }); } else go(''); }
+/* ตัวเลขสต็อกบนจอมาจากตอน "เปิดหน้า" ครั้งเดียว ลูกค้ากรอกฟอร์มเป็นสิบนาที
+ * ระหว่างนั้นหน้าร้านขายผมไปแล้วก็ได้ → จอบอกว่ายังมี แต่ของจริงหมด
+ * ดึงสต็อกใหม่เฉพาะช่อง (ไม่เปลี่ยนราคา/ตัวเลือกที่ลูกค้าเลือกค้างไว้) แล้ววาดใหม่ */
+function refreshStock(){ return callApi('bookCatalog').then(function(res){
+    if(!(res&&res.ok&&res.data&&res.data.variants)) return false;
+    var byId={}; res.data.variants.forEach(function(v){ byId[String(v.variant_id)]=v; });
+    (CAT.variants||[]).forEach(function(v){ var n=byId[String(v.variant_id)]; if(!n) return;
+      v.bookable=n.bookable; v.available=n.available; v.reserved=n.reserved; v.onlineStock=n.onlineStock; });
+    return true; }).catch(function(){ return false; }); }
 function onBooked(res){ var btn=document.getElementById('nextBtn'); btn.disabled=false; btn.innerText='ยืนยันการจอง';
   if(!res||!res.ok){ var retime=(res&&(res.code==='TAKEN')); var restock=(res&&res.code==='NO_STOCK');
-    showMsg((res&&res.message)||'จองไม่สำเร็จ','การจองไม่สำเร็จ',function(){ if(retime){STEP=3;renderStep();} else if(restock){STEP=2;renderStep();} }); return; }
+    /* ของไม่พอ = ตัวเลขบนจอเก่าไปแล้ว ต้องดึงใหม่ก่อนส่งลูกค้ากลับไปเลือกจำนวน
+     * ไม่งั้นเขาจะเห็นเลขเดิมที่บอกว่า "ยังมี" แล้วกดยืนยันวนอยู่อย่างนั้น (เกิดจริง 29 พ.ย. 2026) */
+    var back=function(){ if(retime){STEP=3;renderStep();} else if(restock){ resolveVariant(); STEP=2; renderStep(); } };
+    if(restock) refreshStock().then(function(){ showMsg((res&&res.message)||'จองไม่สำเร็จ','การจองไม่สำเร็จ',back); });
+    else showMsg((res&&res.message)||'จองไม่สำเร็จ','การจองไม่สำเร็จ',back);
+    return; }
   var b=res.data||{};
   /* ⚠ ใบจองที่ว่างเปล่าแย่กว่าใบจองที่ไม่ขึ้นเลย — ลูกค้าแคปส่งให้ร้าน แล้วร้านอ่านไม่ออกว่าคิวไหน
    * เคยเกิดจริง 16 พ.ย. 2026: เซิร์ฟเวอร์ตอบ data ว่าง ใบจองเลยโชว์ช่องว่างกับคำว่า undefined
