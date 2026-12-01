@@ -355,7 +355,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P123-STKNAME'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P125-PROMOTYPE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -841,10 +841,22 @@ function cartDue(){ return Math.max(0, cartSub()-curDisc()-cartDeposit()); }   /
 
 /* ---- โปรโมชัน: จับคู่เงื่อนไข (ชื่อจริง) + คิดส่วนลด + เด้งโปรที่ดีสุด ---- */
 function pnorm(s){ return String(s==null?'':s).trim(); }
-function lineAttrs(l){ if(l.kind==='product') return { technique:l.hair_type||'', size:l.length_in||'', grade:l.grade||'', texture:l.texture||'', color:l.color||'', qty:prodQty(l), techs:(l.techs||[]).map(function(t){return t.name;}).filter(Boolean), amount:lineTotal(l) };
-  return { technique:String(l.item||'').replace('ขยับปม',''), size:l.size||'', grade:'', texture:'', color:'', qty:(Number(l.qty)||1), techs:(l.techs||[]).map(function(t){return t.name;}).filter(Boolean), amount:lineTotal(l) }; }
+/* "บรรทัดนี้เป็นงานแบบไหน" — ชื่อเดียวกับที่กรอกในคอลัมน์ line_type ของชีต Promotions
+ * byob = ลูกค้านำผมมาเอง · service = ต่อผมของร้าน · move = ขยับปม · comb = ปั้นช่อ
+ * removal = ถอด · product = ขายผมเปล่า · custom = รายการกำหนดเอง
+ * ❗ 1 ธ.ค. 2026: ไม่มีตัวนี้ โปร "นำผมมาเอง" จะไปเข้าเงื่อนไขกับบิลต่อผมของร้านเทคนิคเดียวกันด้วย */
+var PROMO_LTYPES=['byob','service','move','comb','removal','product','custom'];
+function lineKindTag(l){ var k=String(l.kind||'');
+  if(k==='product') return (l.mode==='ext')?'service':'product';
+  if(k==='service') return 'byob';
+  return k; }
+function lineAttrs(l){ if(l.kind==='product') return { ltype:lineKindTag(l), technique:l.hair_type||'', size:l.length_in||'', grade:l.grade||'', texture:l.texture||'', color:l.color||'', qty:prodQty(l), techs:(l.techs||[]).map(function(t){return t.name;}).filter(Boolean), amount:lineTotal(l) };
+  return { ltype:lineKindTag(l), technique:String(l.item||'').replace('ขยับปม',''), size:l.size||'', grade:'', texture:'', color:'', qty:(Number(l.qty)||1), techs:(l.techs||[]).map(function(t){return t.name;}).filter(Boolean), amount:lineTotal(l) }; }
+/* รับได้หลายแบบคั่นด้วย , — คืน [] ถ้าเว้นว่าง (= ไม่จำกัด) */
+function promoLTypes(p){ return String(p.line_type||'').split(',').map(function(x){return x.trim().toLowerCase();}).filter(Boolean); }
 /* min_qr = ขั้นต่ำเป็นจำนวน QR เหมือนทุกอย่างในระบบ (1 มัดใหญ่ = 2 QR) · ตรวจรวมทั้งบิล ไม่ใช่รายบรรทัด */
-function promoMatch(p,a){ if(p.tech&&a.techs.indexOf(p.tech)<0)return false;
+function promoMatch(p,a){ var lt=promoLTypes(p); if(lt.length&&lt.indexOf(a.ltype)<0)return false;
+  if(p.tech&&a.techs.indexOf(p.tech)<0)return false;
   if(p.technique&&pnorm(a.technique)!==pnorm(p.technique))return false;
   if(p.size&&digits(a.size)!==digits(p.size))return false;
   if(p.grade&&pnorm(a.grade)!==pnorm(p.grade))return false;
@@ -852,7 +864,7 @@ function promoMatch(p,a){ if(p.tech&&a.techs.indexOf(p.tech)<0)return false;
   if(p.texture&&pnorm(a.texture)!==pnorm(p.texture))return false;
   return true; }
 function promoDiscount(p){ var attrs=CART.map(lineAttrs);
-  var hasCond=p.tech||p.technique||p.size||p.grade||p.color||p.texture;
+  var hasCond=p.tech||p.technique||p.size||p.grade||p.color||p.texture||promoLTypes(p).length;
   var match=hasCond?attrs.filter(function(a){return promoMatch(p,a);}):attrs; if(!match.length)return 0;
   var qty=match.reduce(function(s,a){return s+a.qty;},0); /* รวม QR ของรายการที่เข้าเงื่อนไข */
   if(p.min_qr && qty < Number(p.min_qr)) return 0;   /* ขั้นต่ำนับเป็น QR (1 มัดใหญ่ = 2 QR) */
@@ -877,6 +889,9 @@ function promoAmount(p, base, qr){
 /* โปรที่ตั้ง per ไว้เป็นค่าที่ระบบไม่รู้จัก — ต้องบอกเจ้าของร้าน ไม่ใช่หายเงียบ */
 function promoBadPer(){ return (DATA&&DATA.promos||[]).filter(function(p){
   return promoPerUnits(p,1)===null; }); }
+/* line_type ที่สะกดผิด = โปรจะไม่เข้าเงื่อนไขกับอะไรเลย แล้วหายเงียบ ต้องบอกเจ้าของร้าน */
+function promoBadType(){ return (DATA&&DATA.promos||[]).filter(function(p){
+  return promoLTypes(p).some(function(x){ return PROMO_LTYPES.indexOf(x)<0; }); }); }
 var PROMOLIST=[];
 function matchingPromos(){ return (DATA&&DATA.promos||[]).map(function(p){ return {p:p,disc:promoDiscount(p)}; }).filter(function(x){ return x.disc>0; }).sort(function(a,b){return b.disc-a.disc;}); }
 function promoBar(){ if(!CART.length)return '';
@@ -889,11 +904,16 @@ function promoBar(){ if(!CART.length)return '';
 function openPromoPicker(){ var list=matchingPromos(); PROMOLIST=list;
   var h='<div class="mini" style="margin-bottom:10px">เลือกโปรที่ต้องการใช้ · ส่วนลดคิดตามเงื่อนไขอัตโนมัติ (แก้ไม่ได้)</div>';
   if(!list.length){ h+='<div class="empty">ไม่มีโปรที่เข้าเงื่อนไขกับบิลนี้</div>'; }
-  var bad=promoBadPer();
-  if(bad.length){ h+='<div class="warn" style="margin-bottom:10px">⚠ โปรต่อไปนี้ตั้งคอลัมน์ <b>per</b> ไว้ผิด ระบบจึงใช้ไม่ได้: '+
+  /* โปรที่ตั้งค่าผิดต้องฟ้องให้เห็นก่อน แล้วไม่ให้กดใช้โปรใด ๆ จนกว่าจะแก้ชีต
+   * (เงียบ = เจ้าของร้านไม่มีวันรู้ว่าโปรที่ตั้งไว้ไม่เคยทำงาน) */
+  var bad=promoBadPer(), badT=promoBadType();
+  if(bad.length) h+='<div class="warn" style="margin-bottom:10px">⚠ โปรต่อไปนี้ตั้งคอลัมน์ <b>per</b> ไว้ผิด ระบบจึงใช้ไม่ได้: '+
     esc(bad.map(function(p){ return (p.name||p.promo_id)+' (per='+(p.per||'ว่าง')+')'; }).join(' · '))+
-    '<br>ให้แก้เป็น <b>bill</b> (ลดทั้งบิล) หรือ <b>qr</b> (ลดต่อ 1 QR) ในชีต Promotions</div>'; }
-  else { h+=list.map(function(x,i){ return '<div class="promopick" onclick="applyPromoPick('+i+')"><div style="flex:1;min-width:0"><b style="font-weight:500">'+esc(x.p.name)+'</b>'+(x.p.show_text?('<div class="mini" style="margin-top:2px">'+esc(x.p.show_text)+'</div>'):'')+'</div><div class="mono" style="color:var(--gold-soft);white-space:nowrap">-'+fmt(x.disc)+' ฿</div></div>'; }).join(''); }
+    '<br>ให้แก้เป็น <b>bill</b> (ลดทั้งบิล) หรือ <b>qr</b> (ลดต่อ 1 QR) ในชีต Promotions</div>';
+  if(badT.length) h+='<div class="warn" style="margin-bottom:10px">⚠ โปรต่อไปนี้ตั้งคอลัมน์ <b>line_type</b> ไว้ผิด ระบบจึงไม่เข้าเงื่อนไขกับบิลไหนเลย: '+
+    esc(badT.map(function(p){ return (p.name||p.promo_id)+' (line_type='+(p.line_type||'ว่าง')+')'; }).join(' · '))+
+    '<br>ใส่ได้เฉพาะ <b>'+PROMO_LTYPES.join(' · ')+'</b> (คั่นด้วย , ได้ · เว้นว่าง = ทุกแบบ)</div>';
+  if(!bad.length && !badT.length) h+=list.map(function(x,i){ return '<div class="promopick" onclick="applyPromoPick('+i+')"><div style="flex:1;min-width:0"><b style="font-weight:500">'+esc(x.p.name)+'</b>'+(x.p.show_text?('<div class="mini" style="margin-top:2px">'+esc(x.p.show_text)+'</div>'):'')+'</div><div class="mono" style="color:var(--gold-soft);white-space:nowrap">-'+fmt(x.disc)+' ฿</div></div>'; }).join('');
   h+='<button class="btn sec" style="margin-top:14px" onclick="closeLine()">ปิด</button>';
   document.getElementById('lmTitle').innerText='🎁 โปรโมชั่น'; document.getElementById('lmBody').innerHTML=h; document.getElementById('lineModal').classList.add('show'); }
 /* ===== ส่วนลดโปรต้องคิดใหม่จากตะกร้า "ปัจจุบัน" เสมอ =====

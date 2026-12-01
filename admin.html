@@ -192,6 +192,11 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .billhd{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding-bottom:4px}
 .billctx{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:6px 9px;margin:2px 0 4px;line-height:1.5}
 .nocomm{color:#9a8c6a;font-size:10.5px}
+/* งานบรรทัดเดียวที่ช่างหลายคนแบ่งค่ามือกัน — หัวบรรทัดบอกงาน+จำนวนครั้งเดียว ข้างใต้แยกรายคน */
+.cmline{border-left:2px solid var(--gold-dim);padding-left:10px;margin:6px 0}
+.cmlinehd{font-size:12.5px;color:var(--muted);padding:4px 0 2px}
+.offrow.sub{padding:6px 0;border-bottom:1px dashed rgba(50,46,41,.6)}
+.offrow.sub:last-child{border-bottom:0}
 .tbl{font-size:12.5px}
 .tbl .tr{display:grid;grid-template-columns:1fr auto auto auto;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .tbl .tr:last-child{border-bottom:0}
@@ -491,7 +496,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P123-STKNAME'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P125-PROMOTYPE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1498,14 +1503,33 @@ function loadCommissions(){ var r=cmRange(), st=document.getElementById('cmStatu
       var g=grp[sid], items=BILLS[sid]||[];
       var ctx=items.length?('<div class="billctx">ทั้งบิล: '+items.map(function(it){
           return esc(it.name)+(it.size?(' '+esc(it.size)):'')+' · '+esc(it.qty_label)+' · ฿'+fmt(it.amount)+(it.comm>0?'':' <span class="nocomm">(ไม่มีค่ามือ)</span>'); }).join(' | ')+'</div>'):'';
-      var head='<div class="billhd"><b>บิล '+esc(sid)+'</b> <span class="mini" style="margin:0">'+esc(g[0].date)+'</span></div>';
-      var rowsHtml=g.map(function(c){
-        var act=(c.status==='รอยืนยัน')
-          ? '<button class="cmbtn ok" onclick="cmSet(\''+c.commission_id+'\',\'ยืนยันแล้ว\')">ยืนยัน</button><button class="cmbtn no" onclick="cmSet(\''+c.commission_id+'\',\'ปฏิเสธ\')">ปฏิเสธ</button>'
-          : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
-        if(c.status!=='ยกเลิก') act+='<button class="cmbtn" onclick="cmEdit(\''+c.commission_id+'\')">✎ แก้</button><button class="cmbtn no" onclick="voidSaleFlow(\''+esc(c.sale_id)+'\')">ยกเลิกบิล</button>';
-        return '<div class="offrow" id="cmrow-'+c.commission_id+'"><div><b>฿'+fmt(c.amount)+'</b> · '+esc(c.tech)+' · '+esc(c.item)+' · '+esc(c.qty_label)+' '+cmBadge(c.status)+
-          '</div><div style="white-space:normal;text-align:right">'+act+'</div></div>'; }).join('');
+      /* "ยกเลิกบิล" เป็นคำสั่งระดับบิล ไม่ใช่ระดับบรรทัด — เดิมซ้ำอยู่ทุกแถว (8 ปุ่มใน 1 บิล)
+       * ย้ายมาไว้บนหัวบิลที่เดียว เหลือเฉพาะปุ่มที่ทำกับค่ามือแถวนั้นจริง ๆ */
+      var head='<div class="billhd"><div><b>บิล '+esc(sid)+'</b> <span class="mini" style="margin:0">'+esc(g[0].date)+'</span></div>'+
+        '<button class="cmbtn no" onclick="voidSaleFlow(\''+esc(sid)+'\')">ยกเลิกบิล</button></div>';
+      /* ❗ 1 ธ.ค. 2026: ช่าง 2 คนแบ่งค่ามือของบรรทัดเดียวกัน = 2 แถว และแต่ละแถวเขียน "100 ช่อ" ซ้ำ
+       *   งาน 4 QR (400 ช่อ) เลยอ่านดูเหมือนลูกค้าต่อไป 8 QR (800 ช่อ)
+       *   ยุบตาม sale_item_id: หัวบรรทัดบอกงานกับจำนวน "ครั้งเดียว" ข้างใต้ค่อยแยกว่าใครได้เท่าไร */
+      var lorder=[], lg={};
+      g.forEach(function(c){ var k=c.sale_item_id||('#'+c.commission_id);
+        if(!lg[k]){ lg[k]=[]; lorder.push(k); } lg[k].push(c); });
+      var rowsHtml=lorder.map(function(k){
+        var L=lg[k], split=L.length>1;
+        var sub=L.map(function(c){
+          var act=(c.status==='รอยืนยัน')
+            ? '<button class="cmbtn ok" onclick="cmSet(\''+c.commission_id+'\',\'ยืนยันแล้ว\')">ยืนยัน</button><button class="cmbtn no" onclick="cmSet(\''+c.commission_id+'\',\'ปฏิเสธ\')">ปฏิเสธ</button>'
+            : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
+          if(c.status!=='ยกเลิก') act+='<button class="cmbtn" onclick="cmEdit(\''+c.commission_id+'\')">✎ แก้</button>';
+          /* แถวที่อยู่ใต้หัวบรรทัดแล้ว ไม่ต้องเขียนชื่องานกับจำนวนซ้ำอีก */
+          var what=split ? esc(c.tech)+(c.split_pct?(' <span class="mini" style="margin:0">'+fmt(c.split_pct)+'%</span>'):'')
+                         : esc(c.tech)+' · '+esc(c.item)+' · '+esc(c.qty_label);
+          return '<div class="offrow'+(split?' sub':'')+'" id="cmrow-'+c.commission_id+'"><div><b>฿'+fmt(c.amount)+'</b> · '+what+' '+cmBadge(c.status)+
+            '</div><div style="white-space:normal;text-align:right">'+act+'</div></div>'; }).join('');
+        if(!split) return sub;
+        var tot=L.reduce(function(a,c){ return a+((c.status==='ปฏิเสธ'||c.status==='ยกเลิก')?0:c.amount); },0);
+        return '<div class="cmline"><div class="cmlinehd">'+esc(L[0].item)+' · '+esc(L[0].qty_label)+
+          ' <span class="mini" style="margin:0">— งานเดียว แบ่งค่ามือ '+L.length+' คน · รวม ฿'+fmt(tot)+'</span></div>'+sub+'</div>';
+      }).join('');
       return '<div class="billgrp">'+head+ctx+rowsHtml+'</div>';
     }).join(''); }).catch(function(){ box.innerHTML='<div class="empty">เชื่อมต่อไม่สำเร็จ</div>'; }); }
 function cmEdit(id){ var c=(CM||[]).filter(function(x){return x.commission_id===id;})[0]; if(!c)return;
