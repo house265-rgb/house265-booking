@@ -355,7 +355,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P125-PROMOTYPE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P126-MOVEPRICE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -558,7 +558,7 @@ function renderMenu(){ var box=document.getElementById('menuBody');
     box.innerHTML=h3; afterMenu(); return; }
   if(CAT==='ถอดผม'){ box.innerHTML='<div class="grid">'+((DATA.removals||[]).map(function(r){ return tile('🧴',String(r.name),fmt(r.price)+' ฿','',"openLine('removal','"+esc(r.removal_id)+"')"); }).join('')||'<div class="empty" style="grid-column:1/-1">ยังไม่มีงานถอด</div>')+'</div>'; return; }
   /* ขยับปม */
-  box.innerHTML='<div class="grid">'+(DATA.services||[]).map(function(s){ return tile('💆', String(s.acct_name), fmt(s.move_price)+' ฿','',"openLine('move','"+esc(s.acct_name)+"')"); }).join('')+'</div>';
+  box.innerHTML='<div class="grid">'+(DATA.services||[]).map(function(s){ return tile('💆', String(s.acct_name), 'เริ่ม '+fmt(s.move_first)+' ฿','1 ชุด = '+qtyTag(String(s.acct_name),1),"openLine('move','"+esc(s.acct_name)+"')"); }).join('')+'</div>';
 }
 
 /* ---- scanning ---- */
@@ -721,15 +721,21 @@ function openLine(kind,key,editIndex){ LEDIT=(editIndex==null?null:editIndex);
       var sc=svcByAcct(key); base.item=key; base.technique=key;
       base.combPrice=Number(sc&&sc.comb_price_per_mad)||0; base.price=Math.round(base.combPrice);
       base.techs=[{name:'',split:100}]; }
-    else if(kind==='move'){ /* ขยับปม — move_price + move_add×(qty−1) (รวมถอดแล้ว) */
-      var sm=svcByAcct(key); base.item='ขยับปม'+key; base.technique=key; base.movePrice=Number(sm&&sm.move_price)||0; base.moveAdd=Number(sm&&sm.move_add)||0; base.price=base.movePrice; }
+    else if(kind==='move'){ /* ขยับปม = ถอด(เหมา) + ต่อด้วยผมลูกค้า — เซิร์ฟเวอร์คิดมาให้แล้ว (2 ธ.ค. 2026)
+       * move_first = ราคา 1 QR (รวมค่าถอดแล้ว) · move_per_qr = เพิ่มต่อ QR ถัดไป
+       * ⛔ ห้ามเอา move_price/move_add กลับมาใช้ มันคือราคาลอย ๆ ที่ไม่ผูกกับ ถอด+ต่อ */
+      var sm=svcByAcct(key); base.item='ขยับปม'+key; base.technique=key;
+      base.moveFirst=Number(sm&&sm.move_first)||0; base.movePer=Number(sm&&sm.move_per_qr)||0; base.price=base.moveFirst; }
     else if(kind==='removal'){ /* ถอดผม — ราคาเหมา ไม่มีจำนวน */
-      var rm=(DATA.removals||[]).filter(function(x){return String(x.removal_id)===key;})[0]||{name:'ถอดผม',price:0}; base.item=String(rm.name); base.price=Number(rm.price)||0; base.qty=1; }
+      var rm=(DATA.removals||[]).filter(function(x){return String(x.removal_id)===key;})[0]||{name:'ถอดผม',price:0}; base.item=String(rm.name); base.price=Number(rm.price)||0; base.qty=1;
+      /* บอกว่างานถอดนี้เป็นของเทคนิคไหน — ไม่งั้นโปร technique=ขนนก line_type=removal ไม่เข้าเงื่อนไข
+       * (ชื่อบรรทัดคือ "ถอดขนนก" ซึ่งไม่เท่ากับ "ขนนก") 2 ธ.ค. 2026 */
+      base.technique=String(rm.acct_name||'').trim(); }
     else { base.item=''; }
     LD=base; }
   renderLine(); openModal(); }
 function lmRecalc(){ var l=LD; if(l.kind==='service')l.price=Math.round((l.byobBase||0)+(l.byobPer||0)*(l.qty||1));
-  else if(l.kind==='move')l.price=Math.round((l.movePrice||0)+(l.moveAdd||0)*((l.qty||1)-1));
+  else if(l.kind==='move')l.price=Math.round((l.moveFirst||0)+(l.movePer||0)*((l.qty||1)-1));
   else if(l.kind==='comb')l.price=Math.round((l.combPrice||0)*(l.qty||1)); }
 /* ปั้นช่อที่พ่วงมากับงานต่อผม — คนละจำนวนกับที่ต่อได้ */
 function lmCombSet(v){ LD.comb=v; LD.combAsked=true; if(v&&!LD.combQtyTouched)LD.combQty=LD.qty||1; renderLine(); }
@@ -851,7 +857,9 @@ function lineKindTag(l){ var k=String(l.kind||'');
   if(k==='service') return 'byob';
   return k; }
 function lineAttrs(l){ if(l.kind==='product') return { ltype:lineKindTag(l), technique:l.hair_type||'', size:l.length_in||'', grade:l.grade||'', texture:l.texture||'', color:l.color||'', qty:prodQty(l), techs:(l.techs||[]).map(function(t){return t.name;}).filter(Boolean), amount:lineTotal(l) };
-  return { ltype:lineKindTag(l), technique:String(l.item||'').replace('ขยับปม',''), size:l.size||'', grade:'', texture:'', color:'', qty:(Number(l.qty)||1), techs:(l.techs||[]).map(function(t){return t.name;}).filter(Boolean), amount:lineTotal(l) }; }
+  /* บรรทัดถอดใช้ technique ที่ผูกไว้ตอนสร้าง (ของเทคนิคไหน) · บรรทัดอื่นตัดคำว่า "ขยับปม" ออกจากชื่อ */
+  var tq=(l.kind==='removal') ? String(l.technique||'') : String(l.item||'').replace('ขยับปม','');
+  return { ltype:lineKindTag(l), technique:tq, size:l.size||'', grade:'', texture:'', color:'', qty:(Number(l.qty)||1), techs:(l.techs||[]).map(function(t){return t.name;}).filter(Boolean), amount:lineTotal(l) }; }
 /* รับได้หลายแบบคั่นด้วย , — คืน [] ถ้าเว้นว่าง (= ไม่จำกัด) */
 function promoLTypes(p){ return String(p.line_type||'').split(',').map(function(x){return x.trim().toLowerCase();}).filter(Boolean); }
 /* min_qr = ขั้นต่ำเป็นจำนวน QR เหมือนทุกอย่างในระบบ (1 มัดใหญ่ = 2 QR) · ตรวจรวมทั้งบิล ไม่ใช่รายบรรทัด */

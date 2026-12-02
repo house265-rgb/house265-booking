@@ -455,7 +455,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P125-PROMOTYPE';
+var BUILD='P126-MOVEPRICE';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -949,8 +949,10 @@ function computeEst(){ var s=svc(); EST=null; if(!_estFixing) _durReloaded=false
   if(isRemoval()){ var rm=(CAT.removals||[]).filter(function(r){return String(r.removal_id)===String(STATE.removalId);})[0]; if(!rm)return; var t=Math.round(rm.price);
     EST={total:t,deposit:depositOf(t),base:t,durationMin:Math.round(Number(rm.addon_duration_min))||30,label:'ถอดผม: '+rm.name}; applyAddons(); return; }
   if(!s)return; var pm=Number(s.per_mad_min)||30;
-  if(isMove()){ var mFirst=Math.round(Number(s.move_price)||0), mAdd=Math.round(Number(s.move_add)||0); var t2=mFirst+mAdd*(qty-1);
-    EST={total:t2,deposit:depositOf(t2),base:t2,durationMin:Math.round((Number(s.move_base_min)||45)+pm*(qty-1)),label:'ขยับปม '+s.acct_name+' · '+qtyUnit(s,qty)}; applyAddons(); return; }
+  /* ขยับปม = ถอด(เหมา) + ต่อด้วยผมลูกค้า · เซิร์ฟเวอร์คิด move_first/move_per_qr มาให้แล้ว (2 ธ.ค. 2026) */
+  if(isMove()){ var mFirst=Math.round(Number(s.move_first)||0), mAdd=Math.round(Number(s.move_per_qr)||0); var t2=mFirst+mAdd*(qty-1);
+    var dFirst=Math.round(Number(s.move_dur_first)||0), dAdd=Math.round(Number(s.move_dur_per_qr)||pm);
+    EST={total:t2,deposit:depositOf(t2),base:t2,durationMin:dFirst+dAdd*(qty-1),label:'ขยับปม '+s.acct_name+' · '+qtyUnit(s,qty)}; applyAddons(); return; }
   if(isByob()){ var t3=Math.round((s.byob_base||0)+(s.byob_per_bundle||0)*qty); EST={total:t3,deposit:depositOf(t3),base:t3,durationMin:Math.round(pm*qty),label:s.acct_name+' (นำผมมาเอง) · '+qtyUnit(s,qty)}; applyAddons(); return; }
   /* new */ if(!STATE.variantId)return;
   /* คิดราคาจาก variant ตัวที่จะถูกส่งไปจองจริง ไม่ใช่ตัวแรกที่ตรงตัวกรอง
