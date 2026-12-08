@@ -248,6 +248,15 @@
   .mbox .mh{background:linear-gradient(100deg,var(--gold-dim),var(--gold-soft));color:#1a1a1a;padding:14px;text-align:center;font-weight:500}
   .mbox .mt{padding:24px 22px;text-align:center;color:var(--fg);font-size:15px;white-space:pre-line}
   .mbox .mf{padding:0 22px 22px;text-align:center}
+  /* แถบ "คุณมีคิวอยู่แล้ว" — กันลูกค้าจองซ้ำเพราะเข้าใจว่าใบแรกไม่ติด (8 ธ.ค. 2026) */
+  .haveq{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    background:rgba(217,164,65,.10);border:1px solid var(--warn);border-radius:12px;padding:11px 13px;margin:0 0 12px}
+  .haveq b{color:var(--warn);font-weight:600;font-size:14px}
+  .haveq .t{color:var(--muted);font-size:12.5px;line-height:1.65;margin-top:2px}
+  .haveq .hqb{display:flex;gap:8px;flex-wrap:wrap}
+  .hqbtn{background:var(--warn);color:#1a1510;border:0;border-radius:9px;padding:8px 14px;
+    font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .hqbtn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line-soft);font-weight:400}
   .liffhi{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line-soft);
     border-radius:12px;padding:9px 13px;margin:-2px 0 16px}
   .liffav{width:30px;height:30px;border-radius:50%;background:var(--elev) center/cover no-repeat;flex:none;border:1px solid var(--gold-dim)}
@@ -300,6 +309,7 @@ button:disabled{cursor:not-allowed}
     <span class="t">สวัสดีคุณ <b id="liffName"></b> · ยินดีต้อนรับ 🤍</span>
   </div>
 
+  <div id="haveQ" class="haveq" style="display:none"></div>
   <div id="loadingBox" class="loading">กำลังโหลด…</div>
 
   <div id="wizard" style="display:none">
@@ -363,7 +373,7 @@ button:disabled{cursor:not-allowed}
       <div class="sumcard" id="sumCard"></div>
       <span class="lbl" id="lblCustomer">ข้อมูลผู้จอง <span class="en">(Your Details)</span></span>
       <input type="text" id="cName" placeholder="ชื่อ - นามสกุล">
-      <input type="tel" id="cPhone" placeholder="เบอร์โทรศัพท์ติดต่อ">
+      <input type="tel" id="cPhone" placeholder="เบอร์โทรศัพท์ติดต่อ" onblur="checkPhoneQueue()" oninput="if(this.value.replace(/\D/g,'').length>=10)checkPhoneQueue()">
       <input type="text" id="cLine" placeholder="ชื่อ / LINE ID (ไม่บังคับ)">
       <!-- หมายเหตุถึงร้าน — ไม่บังคับ · ลูกค้าหลายคนมีเรื่องอยากบอกก่อนมา (แพ้สารเคมี ขอช่างผู้หญิง มาสาย)
            เดิมต้องโทรบอกทีหลัง ร้านจดไม่ทันบ้าง · ข้อความนี้ไปโผล่ที่การ์ดคิวในหน้า POS ให้ช่างอ่านก่อนลงมือ -->
@@ -455,7 +465,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P126-MOVEPRICE';
+var BUILD='P127-DUPBOOK';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -571,7 +581,15 @@ CATREQ.catch(function(){});            /* กันคำเตือน unhandl
 window.onload=function(){ initLiff();
   CATREQ.then(onCat).catch(function(err){ showFatal('โหลดข้อมูลไม่สำเร็จ'+(err&&err.message?('<br><small style="color:var(--faint)">'+err.message+'</small>'):'')); });
 };
-function showFatal(msg){ var lb=document.getElementById('loadingBox'); lb.style.display='block'; lb.style.color='var(--crit)'; lb.style.lineHeight='1.8'; lb.innerHTML=msg;
+/* ❗ 8 ธ.ค. 2026: จอนี้เคยเป็นทางตัน ไม่มีปุ่มอะไรให้กดเลย
+ *   ลูกค้าทำได้อย่างเดียวคือปิดหน้าแล้วเปิดใหม่ → กลายเป็นจองซ้ำอีกใบ
+ *   ต้องมีทางไปต่อเสมอ: ลองใหม่ และถ้าเคยจองไว้แล้วก็ให้เห็นคิวเดิมของตัวเอง */
+function showFatal(msg){ var lb=document.getElementById('loadingBox'); lb.style.display='block'; lb.style.color='var(--crit)'; lb.style.lineHeight='1.8';
+  var prev=lastGet();
+  lb.innerHTML=msg+'<div style="margin-top:14px"><button class="hqbtn" onclick="location.reload()">↻ ลองอีกครั้ง</button>'+
+    (prev&&prev.pass?(' <button class="hqbtn ghost" onclick="viewLastPass()">ดูคิวที่จองไว้</button>'):'')+'</div>'+
+    (prev?('<div style="margin-top:10px;color:var(--muted);font-size:12.5px;line-height:1.7">'+
+      'คุณจองคิววันที่ '+esc(dateLongTH(prev.date))+' เวลา '+esc(prev.start||'')+' น. ไว้แล้ว<br>คิวนี้เข้าระบบเรียบร้อย ไม่ต้องจองใหม่นะคะ</div>'):'');
   document.getElementById('wizard').style.display='none'; document.getElementById('navBar').style.display='none'; }
 function onCat(res){ try{
     if(!res||!res.ok){ showFatal('โหลดข้อมูลไม่สำเร็จ'+(res&&res.message?(':<br><small style="color:var(--faint)">'+esc(res.message)+'</small>'):'')); return; }
@@ -586,6 +604,9 @@ function onCat(res){ try{
     buildTechniques(); buildModes(); buildStaff(); syncModeUI();
     document.getElementById('navBar').style.display='block';
     renderStep();
+    /* เปิดหน้ามาแล้วเคยจองไว้ภายใน 24 ชม. → บอกเลยว่ามีคิวอยู่ ไม่ต้องจองซ้ำ (8 ธ.ค. 2026) */
+    var prevBk=lastGet();
+    if(prevBk&&prevBk.booking_id) showHaveQueue({date:prevBk.date,start:prevBk.start,booking_id:prevBk.booking_id,mine:!!prevBk.pass});
   }catch(e){ showFatal('เกิดข้อผิดพลาด:<br><small style="color:var(--faint)">'+(e&&e.message?e.message:e)+'</small>'); } }
 
 /* ================= STEP 1 builders ================= */
@@ -1136,17 +1157,54 @@ function fileDataUrl(file){ return new Promise(function(res,rej){ var r=new File
 /* รหัสกันยิงซ้ำ — 1 ค่าต่อ 1 การจอง
  * เกิดครั้งเดียวตอนกดยืนยันครั้งแรก ถ้าต้องกดใหม่เพราะเน็ตหลุด รหัสยังเป็นตัวเดิม
  * เซิร์ฟเวอร์เห็นรหัสซ้ำจะคืนคิวใบเดิมกลับมา ไม่เกิดคิวซ้ำอีกใบ (ของจริง 24 พ.ย. 2026 ลูกค้าได้ 2 คิวเวลาเดียวกัน) */
+/* ❗ 8 ธ.ค. 2026: REQID เคยเก็บไว้แค่ในหน่วยความจำ ปิดหน้าแล้วหาย เปิดใหม่ได้รหัสใหม่
+ *   ด่าน "กันยิงซ้ำ" ที่เซิร์ฟเวอร์จึงไม่มีทางจับได้เลยถ้าลูกค้าปิดหน้าแล้วเปิดใหม่
+ *   ของจริง: จองติดแล้วแต่หน้าเว็บขึ้น "โหลดข้อมูลไม่สำเร็จ" ลูกค้าเปิดใหม่แล้วจองซ้ำอีกใบคนละวัน
+ * เก็บลงเครื่องแทน อายุ 24 ชม. · ใช้รหัสเดิม = เซิร์ฟเวอร์คืนใบเดิม ไม่เกิดคิวใหม่
+ * localStorage ในเว็บวิวของ LINE บางเครื่องใช้ไม่ได้ จึงห่อ try/catch และยังเดินต่อได้ถ้าเก็บไม่สำเร็จ */
+var LASTKEY='h265_last_booking';
+function lastGet(){ try{ var o=JSON.parse(localStorage.getItem(LASTKEY)||'null');
+    if(o&&o.at&&(Date.now()-o.at)<24*3600*1000) return o; }catch(e){} return null; }
+function lastSet(o){ try{ o.at=Date.now(); localStorage.setItem(LASTKEY,JSON.stringify(o)); }catch(e){} }
+function lastClear(){ try{ localStorage.removeItem(LASTKEY); }catch(e){} REQID=''; }
 var REQID='';
 function newReqId(){ return 'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+/* แถบบนสุด "คุณมีคิวอยู่แล้ว" — ที่เดียวที่วาดแถบนี้ ทั้งจากเครื่องตัวเองและจากที่ถามเซิร์ฟเวอร์ด้วยเบอร์ */
+function showHaveQueue(o){ var el=document.getElementById('haveQ'); if(!el||!o) return;
+  el.innerHTML='<div><b>คุณมีคิวอยู่แล้ว</b><div class="t">'+esc(dateLongTH(o.date))+' เวลา '+esc(o.start||'')+' น.'+
+    (o.booking_id?(' · '+esc(o.booking_id)):'')+'</div>'+
+    '<div class="t" style="margin-top:4px">ถ้าต้องการเลื่อนคิวนี้ กรุณาโทรแจ้งร้าน'+
+      (CAT&&CAT.shop&&CAT.shop.phone?(' '+esc(CAT.shop.phone)):'')+' เจ้าหน้าที่จะเลื่อนให้ค่ะ</div></div>'+
+    '<div class="hqb">'+(o.mine?'<button class="hqbtn" onclick="viewLastPass()">ดูใบจอง</button>':'')+
+    '<button class="hqbtn ghost" onclick="dismissHaveQueue()">จองเพิ่มอีกคิว</button></div>';
+  el.style.display='flex'; }
+/* "จองเพิ่มอีกคิว" = ตั้งใจจะได้คิวใบใหม่จริง ๆ
+ * ⚠ ต้องล้างรหัสกันยิงซ้ำด้วย ไม่งั้นเซิร์ฟเวอร์จะคืน "ใบเดิม" กลับมาแทนที่จะสร้างใบใหม่ */
+function dismissHaveQueue(){ var el=document.getElementById('haveQ'); if(el) el.style.display='none';
+  lastClear(); DUPOK=true; }
+function viewLastPass(){ var o=lastGet(); if(!o||!o.pass){ showMsg('ใบจองใบนี้ไม่ได้เก็บไว้ในเครื่องนี้ กรุณาติดต่อร้านค่ะ'); return; }
+  renderPass(o.pass); }
+var DUPOK=false;   /* ลูกค้ายืนยันแล้วว่าตั้งใจจองเพิ่มอีกใบจริง */
+/* ถามเซิร์ฟเวอร์ว่าเบอร์นี้มีคิวค้างไหม — เรียกตอนกรอกเบอร์ครบ ไม่ยิงรัว */
+var PHQ='';
+function checkPhoneQueue(){ var ph=String(v('cPhone')||'').replace(/\D/g,'');
+  if(ph.length<9 || ph===PHQ) return; PHQ=ph;
+  callApi('bookingOfPhone',{phone:ph}).then(function(r){
+    if(!(r&&r.ok&&r.data&&r.data.has)) return;
+    if(String(v('cPhone')||'').replace(/\D/g,'')!==ph) return;   /* ลูกค้าแก้เบอร์ระหว่างรอคำตอบ */
+    var mine=(lastGet()||{}).booking_id===r.data.booking_id;
+    showHaveQueue({date:r.data.date,start:r.data.start,booking_id:r.data.booking_id,mine:mine});
+  }).catch(function(){}); }
 function doSubmit(){ var btn=document.getElementById('nextBtn');
   var file=document.getElementById('slip')&&document.getElementById('slip').files[0];
   /* ③ ไม่แนบสลิป = กันคิวไม่ได้ (เจ้าของร้านเลือกกฎนี้ 24 พ.ย. 2026 เพื่อปิดช่องกดกันคิวฟรี)
    * เซิร์ฟเวอร์ก็กันซ้ำอีกชั้น เผื่อมีใครยิงตรงข้ามหน้าเว็บ */
   if(!file){ showMsg('กรุณาแนบสลิปโอนมัดจำก่อนกดยืนยันการจองนะคะ 🙏','ยังไม่ได้แนบสลิป'); return; }
-  if(!REQID) REQID=newReqId();
+  /* หยิบรหัสเดิมจากเครื่องมาใช้ต่อ ถ้ามี — กดจองซ้ำจะได้ใบเดิมกลับมา ไม่เกิดคิวใหม่ */
+  if(!REQID){ var prev=lastGet(); REQID=(prev&&prev.req_id)||newReqId(); lastSet({req_id:REQID}); }
   btn.disabled=true; btn.innerText='กำลังจอง…';
   var go=function(slipUrl){ var payload=Object.assign(selForServer(),{ date:STATE.date, start:STATE.startTime, name:v('cName'), phone:v('cPhone'), line_id:v('cLine'),
-      customer_note:v('cNote'), req_id:REQID,
+      customer_note:v('cNote'), req_id:REQID, confirm_dup:(DUPOK?1:0),
       lineUserId:(LINE_PROFILE&&LINE_PROFILE.userId)||'', slipDataUrl:slipUrl||'' });
     callApi('createBooking',payload).then(onBooked).catch(function(){ showMsg('เกิดข้อผิดพลาด กรุณาลองใหม่'); btn.disabled=false; btn.innerText='ยืนยันการจอง'; }); };
   if(file){ fileDataUrl(file).then(go).catch(function(){ go(''); }); } else go(''); }
@@ -1163,6 +1221,15 @@ function onBooked(res){ var btn=document.getElementById('nextBtn'); btn.disabled
   if(!res||!res.ok){ var retime=(res&&(res.code==='TAKEN')); var restock=(res&&res.code==='NO_STOCK');
     /* ของไม่พอ = ตัวเลขบนจอเก่าไปแล้ว ต้องดึงใหม่ก่อนส่งลูกค้ากลับไปเลือกจำนวน
      * ไม่งั้นเขาจะเห็นเลขเดิมที่บอกว่า "ยังมี" แล้วกดยืนยันวนอยู่อย่างนั้น (เกิดจริง 29 พ.ย. 2026) */
+    /* เบอร์นี้มีคิวค้างอยู่แล้วคนละวัน — เตือนครั้งเดียว กดยืนยันอีกทีถึงจะจองเพิ่มได้จริง
+     * ถ้าเขาแค่เข้าใจผิดว่าใบแรกไม่ติด จะได้เห็นคิวเดิมของตัวเองตรงนี้แล้วเลิกจองซ้ำ */
+    if(res&&res.code==='DUP_OPEN'){
+      var op=(res.data&&res.data.open)||{};
+      DUPOK=true;
+      showHaveQueue({date:op.date,start:op.start,booking_id:op.booking_id,
+                     mine:((lastGet()||{}).booking_id===op.booking_id)});
+      showMsg(res.message||'เบอร์นี้มีคิวอยู่แล้ว','คุณมีคิวอยู่แล้ว',function(){ window.scrollTo(0,0); });
+      return; }
     var back=function(){ if(retime){STEP=3;renderStep();} else if(restock){ resolveVariant(); STEP=2; renderStep(); } };
     if(restock) refreshStock().then(function(){ showMsg((res&&res.message)||'จองไม่สำเร็จ','การจองไม่สำเร็จ',back); });
     else showMsg((res&&res.message)||'จองไม่สำเร็จ','การจองไม่สำเร็จ',back);
@@ -1192,7 +1259,11 @@ function onBooked(res){ var btn=document.getElementById('nextBtn'); btn.disabled
          .concat((b.customer_note||v('cNote'))?[{k:'หมายเหตุถึงร้าน',v:b.customer_note||v('cNote')}]:[]),
     money:[{k:'มูลค่างานรวม',v:tot},{k:'มัดจำที่ใช้ได้',v:dep,tone:'ok'},{k:'คงเหลือหน้าร้าน',v:rem,tone:'gold'}]
   };
-  document.getElementById('ticketBody').innerHTML=passHTML(pass);
+  /* เก็บใบจองไว้ในเครื่อง — เปิดหน้ามาใหม่จะได้กด "ดูใบจอง" ได้ ไม่ต้องจองซ้ำ (8 ธ.ค. 2026) */
+  lastSet({ req_id:REQID, booking_id:String(b.booking_id||''), date:(b.date||STATE.date),
+            start:String(b.start||STATE.startTime||''), pass:pass });
+  renderPass(pass); }
+function renderPass(pass){ document.getElementById('ticketBody').innerHTML=passHTML(pass);
   document.getElementById('ticketModal').style.display='flex'; }
 /* ===== เวลาในใบจอง: ลูกค้าเคยอ่าน "16:00 – 20:30" เป็นช่วงเวลาที่เข้ามาตอนไหนก็ได้ (เคสจริง 24 พ.ย. 2026)
  * จึงเลิกใช้ขีดคั่น แยกเป็น "มาถึงร้าน" ตัวใหญ่ กับ "คาดว่าเสร็จ" ตัวเล็กคนละบรรทัด
