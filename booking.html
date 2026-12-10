@@ -290,6 +290,8 @@
   .myq .myqn{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 12px}
   .myq .myqgo{width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,var(--gold-dim),var(--gold-soft));color:#1a1510;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer}
   .myq .myqf{font-size:11.5px;color:var(--faint);text-align:center;margin-top:6px}
+  .slipstat{font-size:12.5px;margin:6px 0 2px;line-height:1.6}
+  .slipstat.ok{color:var(--ok,#7fbf8a)} .slipstat.warn{color:var(--warn)} .slipstat.wait{color:var(--muted)}
   .haveq .hqrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
   .hqbtn.sm{padding:6px 11px;font-size:12px}
   .hqbtn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line-soft);font-weight:400}
@@ -429,6 +431,7 @@ button:disabled{cursor:not-allowed}
       </div>
       <span class="lbl">แนบสลิปโอนมัดจำ <span class="en">(Payment Slip)</span> <b style="color:var(--crit)">*</b></span>
       <input type="file" id="slip" accept="image/*">
+      <div id="slipStat" class="slipstat" style="display:none"></div>
       <div class="hint">จำเป็นต้องแนบ — คิวจะถูกกันให้เมื่อแนบสลิปแล้วเท่านั้น</div>
       <div class="note" style="text-align:center">กด "ยืนยันการจอง" ระบบจะกันคิว + สต็อกให้ แล้วแสดงบัตรคิว · แคป/บันทึกรูปไว้ส่งร้าน</div>
     </section>
@@ -462,6 +465,16 @@ button:disabled{cursor:not-allowed}
 </div>
 
 <!-- MESSAGE -->
+<div class="modal" id="slipModal">
+  <div class="mbox">
+    <div class="mh">ตรวจสอบสลิปอีกครั้ง</div>
+    <div class="mt" id="slipMsg"></div>
+    <div class="mf" style="display:flex;flex-direction:column;gap:10px">
+      <button onclick="slipRetry()" style="padding:14px 22px;background:linear-gradient(100deg,var(--gold-dim),var(--gold-soft));color:#1a1a1a">แนบสลิปใหม่</button>
+      <button onclick="slipKeep()" style="padding:12px 22px;background:transparent;color:var(--muted);border:1px solid var(--line)">ใช้สลิปนี้ต่อ</button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="msgModal">
   <div class="mbox">
     <div class="mh" id="msgTitle">แจ้งเตือน</div>
@@ -502,7 +515,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P138-MYQUEUES';
+var BUILD='P139-SLIPCHECK';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -1457,7 +1470,7 @@ function buildSummary(){ computeEst();
   document.getElementById('depLabel').innerText='สแกนจ่ายมัดจำ '+fmt(deposit)+' ฿';
   renderQR(deposit);
   ['cName','cPhone'].forEach(function(id){ document.getElementById(id).oninput=refreshNav; });
-  var sl=document.getElementById('slip'); if(sl)sl.onchange=refreshNav; }
+  var sl=document.getElementById('slip'); if(sl)sl.onchange=onSlipChange; }
 function serviceLabel(){ var s=svc(); var m=({'new':'ซื้อผมใหม่','byob':'นำผมมาเอง','move':'ขยับปม','removal':'ถอดผม'})[STATE.mode];
   return isRemoval()?m:((s?s.acct_name+' · ':'')+m); }
 function detailLabel(){ if(isRemoval()){ var rm=(CAT.removals||[]).filter(function(r){return String(r.removal_id)===String(STATE.removalId);})[0]; return rm?rm.name:'-'; }
@@ -1542,8 +1555,12 @@ function doSubmit(){ var btn=document.getElementById('nextBtn');
   /* หยิบรหัสเดิมจากเครื่องมาใช้ต่อ ถ้ามี — กดจองซ้ำจะได้ใบเดิมกลับมา ไม่เกิดคิวใหม่ */
   if(!REQID){ var prev=lastGet(); REQID=(prev&&prev.req_id)||newReqId(); lastSet({req_id:REQID}); }
   btn.disabled=true; btn.innerText='กำลังจอง…';
+  /* ยังตรวจสลิปไม่เสร็จ → รอให้เสร็จก่อน (ไม่เกิน 6 วิ) จะได้ส่งเลขจาก QR ไปด้วย */
+  if(SLIPCHK.busy && !doSubmit._slipWaited){ doSubmit._slipWaited=true;
+    Promise.race([SLIPCHK.busy, new Promise(function(r){ setTimeout(r,6000); })]).then(function(){ btn.disabled=false; doSubmit(); }); return; }
+  doSubmit._slipWaited=false;
   var go=function(slipUrl){ var payload=Object.assign(selForServer(),{ date:STATE.date, start:STATE.startTime, name:v('cName'), phone:v('cPhone'), line_id:v('cLine'),
-      customer_note:v('cNote'), req_id:REQID, confirm_dup:(DUPOK?1:0),
+      customer_note:v('cNote'), req_id:REQID, confirm_dup:(DUPOK?1:0), slip_ref:SLIPCHK.ref, slip_note:slipNote(),
       lineUserId:(LINE_PROFILE&&LINE_PROFILE.userId)||'', slipDataUrl:slipUrl||'' });
     callApi('createBooking',payload).then(onBooked).catch(function(){ showMsg('เกิดข้อผิดพลาด กรุณาลองใหม่'); btn.disabled=false; btn.innerText='ยืนยันการจอง'; }); };
   if(file){ fileDataUrl(file).then(go).catch(function(){ go(''); }); } else go(''); }
@@ -1752,6 +1769,55 @@ function toDMY(i){ if(!i)return''; var p=String(i).split('-'); return p[2]+'/'+p
 function fmt(n){ return Number(n||0).toLocaleString('en-US'); }
 function daysBetween(a,b){ var pa=String(a).split('-').map(Number), pb=String(b).split('-').map(Number); return Math.round((new Date(pb[0],pb[1]-1,pb[2])-new Date(pa[0],pa[1]-1,pa[2]))/86400000); }
 var _msgCb=null;
+/* ===== ตรวจสลิปมัดจำตอนแนบ (11 ธ.ค. 2026 · ระยะที่ 1) =====
+ * อ่าน QR บนสลิปธนาคาร (เลขอ้างอิงรายการโอนไม่ซ้ำกัน) + ลายนิ้วมือไฟล์ แล้วถามร้านว่าเคยใช้กับคิวไหนแล้วหรือยัง
+ * เจ้าของร้านกำหนด: ไม่บล็อก — ขึ้นหน้าต่างเตือนให้แนบใหม่ (ลูกค้าเลือก "ใช้สลิปนี้ต่อ" ได้)
+ *   ถ้าเคยมีคำเตือนระหว่างทาง แม้สุดท้ายสลิปจะผ่าน ก็ส่งประวัติไปให้ร้านติดธงตรวจด้วย (แนบหลายครั้ง = ผิดสังเกต)
+ * ⛔ ระยะนี้ไม่รู้ยอดเงิน/วันที่/ชื่อบัญชี และจับสลิปปลอมไม่ได้ — พนักงานยังต้องเปิดสลิปดูเองเหมือนเดิม */
+var SLIPCHK={ ref:'', hash:'', tries:0, history:[], busy:null };
+var JSQR_URL='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+function loadJsQR(){ if(window.jsQR) return Promise.resolve(); return new Promise(function(res,rej){
+  var sc=document.createElement('script'); sc.src=JSQR_URL; sc.onload=function(){ res(); }; sc.onerror=rej; document.head.appendChild(sc); }); }
+/* QR บนสลิปเล็ก — ลองที่ความละเอียดพอดีก่อน ไม่เจอค่อยลองเต็มรูป */
+function readSlipQR(file){ return new Promise(function(res){ var url=URL.createObjectURL(file), img=new Image();
+  img.onload=function(){ try{ var out='';
+      [1600,3000].some(function(mx){ var k=Math.min(1,mx/Math.max(img.width,img.height)), w=Math.round(img.width*k), h=Math.round(img.height*k);
+        var c=document.createElement('canvas'); c.width=w; c.height=h; var g=c.getContext('2d'); g.drawImage(img,0,0,w,h);
+        var q=window.jsQR(g.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'}); out=(q&&q.data)||''; return !!out; });
+      URL.revokeObjectURL(url); res(out); }catch(e){ res(''); } };
+  img.onerror=function(){ URL.revokeObjectURL(url); res(''); }; img.src=url; }); }
+function fileSha256(file){ return file.arrayBuffer().then(function(buf){ return crypto.subtle.digest('SHA-256',buf); })
+  .then(function(d){ var b=new Uint8Array(d), t=''; for(var i=0;i<b.length;i++) t+=String.fromCharCode(b[i]); return btoa(t); }); }
+/* QR ของสลิปธนาคารไทยมีรหัสประเทศ TH (แท็ก 51) — QR อื่น เช่น QR รับเงิน/ลิงก์ ไม่ใช่สลิป */
+function isSlipQR(t){ return /5102TH/.test(String(t||'')) && /^00\d\d/.test(String(t||'')); }
+function slipStat(cls,txt){ var el=document.getElementById('slipStat'); if(!el) return; el.className='slipstat '+cls; el.innerText=txt; el.style.display=txt?'block':'none'; }
+function onSlipChange(){ var f=document.getElementById('slip').files[0]; SLIPCHK.ref=''; SLIPCHK.hash='';
+  if(!f){ slipStat('',''); SLIPCHK.busy=null; refreshNav(); return; }
+  SLIPCHK.tries++; slipStat('wait','กำลังตรวจสลิป…'); refreshNav();
+  var mine=SLIPCHK.busy=Promise.all([ loadJsQR().then(function(){ return readSlipQR(f); }).catch(function(){ return null; }),
+                                      fileSha256(f).catch(function(){ return ''; }) ])
+    .then(function(r){ if(SLIPCHK.busy!==mine) return;
+      var raw=r[0], ref=(raw&&isSlipQR(raw))?String(raw).trim():''; SLIPCHK.ref=ref; SLIPCHK.hash=r[1]||'';
+      /* โหลดตัวอ่าน QR ไม่ได้ (เน็ตช้า) = ไม่รู้ ไม่ใช่ "ไม่มี QR" — ไม่เตือนลูกค้า ให้ร้านเห็นธงแทน */
+      var noQR=(raw==='')?'ไม่พบ QR ของสลิปธนาคารในรูปนี้':((raw&&!ref)?'QR ในรูปนี้ไม่ใช่ QR ของสลิปโอนเงิน':'');
+      return callApi('slipCheck',{ ref:ref, hash:SLIPCHK.hash }).then(function(c){ return (c&&c.ok&&c.data)||{}; }).catch(function(){ return {}; })
+        .then(function(c){ if(SLIPCHK.busy!==mine) return;
+          if(c.dup){ slipWarn('สลิปนี้ถูกใช้ไปแล้วกับคิว '+c.booking_id+(c.date?(' ('+dateLongTH(c.date)+')'):'')+'\n\nกรุณาตรวจสอบการชำระมัดจำอีกครั้ง แล้วแนบสลิปของการโอนครั้งนี้\nถ้าโอนครั้งเดียวสำหรับหลายคิว กรุณาโทรแจ้งร้าน'+((CAT&&CAT.shop&&CAT.shop.phone)?(' '+CAT.shop.phone):''),
+                              'สลิปซ้ำกับคิว '+c.booking_id); return; }
+          if(noQR){ slipWarn(noQR+'\n\nกรุณาแนบภาพสลิปจากแอปธนาคารแบบเต็มใบ (ไม่ครอป QR ออก)', noQR); return; }
+          if(raw===null) slipStat('wait','แนบสลิปแล้ว · ร้านจะตรวจสลิปให้อีกครั้ง');
+          else slipStat('ok','✓ ตรวจสลิปแล้ว ไม่พบการใช้ซ้ำ');
+          refreshNav(); }); });
+  return mine; }
+function slipWarn(msg,histText){ SLIPCHK.history.push(histText); slipStat('warn','⚠ '+histText);
+  document.getElementById('slipMsg').innerText=msg; document.getElementById('slipModal').style.display='flex'; refreshNav(); }
+function slipRetry(){ document.getElementById('slipModal').style.display='none';
+  var el=document.getElementById('slip'); el.value=''; SLIPCHK.ref=''; SLIPCHK.hash=''; slipStat('',''); refreshNav();
+  try{ el.click(); }catch(e){} }
+function slipKeep(){ document.getElementById('slipModal').style.display='none'; refreshNav(); }
+/* ข้อความที่ส่งให้ร้านติดธง: ประวัติคำเตือนระหว่างแนบ (ถ้าไม่เคยมีคำเตือน = ว่าง) */
+function slipNote(){ var h=SLIPCHK.history; if(!h.length) return '';
+  return 'ลูกค้าแนบสลิป '+SLIPCHK.tries+' ครั้ง (ระหว่างทาง: '+h.join(' / ')+')'; }
 function showMsg(t,title,cb){ document.getElementById('msgText').innerText=t; document.getElementById('msgTitle').innerText=title||'แจ้งเตือน'; document.getElementById('msgModal').style.display='flex'; _msgCb=cb||null; }
 function closeMsg(){ document.getElementById('msgModal').style.display='none'; var c=_msgCb; _msgCb=null; if(c)c(); }
 </script>

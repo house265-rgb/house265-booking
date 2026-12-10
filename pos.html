@@ -34,6 +34,7 @@
   color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
 /* กล่องเตือนล็อตติดคิว: สองปุ่มเว้นระยะกัน · ยกเลิก = ปุ่มรอง (เส้นขอบ) · เพิ่มลงบิล = ปุ่มหลัก */
 #saGo{margin-top:12px}
+.slipflag{margin-top:3px;color:var(--warn);font-weight:500}
 #scanAlert.lot #saClose{background:transparent;border:1.5px solid var(--line);color:var(--fg);font-weight:500}
 #scanAlert.lot #saGo button{background:var(--gold);color:#1a1510}
 
@@ -370,7 +371,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P138-MYQUEUES'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P139-SLIPCHECK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -1367,6 +1368,8 @@ function qRow(b){ return '<div class="sliprow" style="cursor:pointer;align-items
    * เดิม POS มีแต่ไอดีไลน์ ไม่มีเบอร์ ต้องเปิดคิวดูทีละใบถึงจะโทรได้ */
   '<div class="mini" style="margin-top:2px">📞 '+esc(b.phone||'-')+(b.line_id?(' · '+lineTag(b.line_id)):'')+'</div>'+
   (Number(b.dup_same_day)>1?('<div class="mini" style="margin-top:3px;color:var(--crit)">⚠ เบอร์นี้มี '+Number(b.dup_same_day)+' คิวในวันเดียวกัน — โทรเช็กก่อน แล้วยกเลิกใบที่เกิน</div>'):'')+
+  /* ธงตรวจสลิป (11 ธ.ค. 2026) — สลิปซ้ำกับคิวอื่น / ไม่พบ QR / ลูกค้าแนบใหม่หลายครั้ง · ระบบไม่บล็อก ให้พนักงานเปิดสลิปตรวจเอง */
+  (b.slip_flag?('<div class="mini slipflag">⚠ ตรวจสลิป: '+esc(b.slip_flag)+'</div>'):'')+
   lotTags(b)+
   (b.customer_note?('<div class="mini" style="margin-top:3px;color:var(--gold-soft)">📝 '+esc(b.customer_note)+'</div>'):'')+
   '<div style="margin-top:5px">'+qStatusBadge(b.status)+(b.deposit>0?(' <span class="mini">มัดจำ '+fmt(b.deposit)+'฿</span>'):'')+'</div></div>'+
@@ -1379,6 +1382,7 @@ function openQueueBooking(id){ QCANCEL=false; RS=null; RSSLIP=null; var body=doc
     h+='<div style="margin:8px 0 2px"><b style="font-weight:500">'+esc(bk.name)+'</b>'+(bk.phone?(' · 📞 '+esc(bk.phone)):'')+
        (bk.line_id?(' · '+lineTag(bk.line_id)):'')+'</div>';
     /* สลิปมัดจำ — เปิดดูได้เลย ไม่ต้องไปตามหาในชีต/ไดรฟ์ */
+    if(bk.slip_flag) h+='<div class="mini slipflag" style="margin:6px 0 0">⚠ ตรวจสลิป: '+esc(bk.slip_flag)+' — เปิดสลิปเทียบยอด/วันที่/บัญชีร้านก่อนรับมัดจำ</div>';
     if(bk.slip_id) h+='<div style="margin:6px 0 2px"><button class="btn sec sm" onclick="viewSlip(\''+esc(bk.slip_id)+'\',\'มัดจำ '+esc(bk.booking_id)+'\')">🧾 ดูสลิปมัดจำ</button></div>';
     else h+='<div class="mini" style="margin:6px 0 2px;color:var(--faint)">ไม่มีสลิปมัดจำแนบมากับคิวนี้</div>';
     h+='<div class="hr2"></div><div class="idrow">'+
