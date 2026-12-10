@@ -279,6 +279,17 @@
   .haveq .hqb{display:flex;gap:8px;flex-wrap:wrap}
   .hqbtn{background:var(--warn);color:#1a1510;border:0;border-radius:9px;padding:8px 14px;
     font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .myq{border:1px solid var(--gold-dim);border-radius:14px;background:var(--panel);padding:16px;margin:12px 0}
+  .myq .myqh{font-size:16px;font-weight:600;color:var(--gold-soft)}
+  .myq .myqs{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
+  .myq .myqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line-soft);border-radius:11px;padding:10px 12px;margin-bottom:8px}
+  .myq .myqrow .hqbtn{white-space:nowrap;flex-shrink:0}
+  .myq .myqrow .l{min-width:0}
+  .myq .myqrow .d{font-size:14px;font-weight:500;color:var(--fg)}
+  .myq .myqrow .m{font-size:12px;color:var(--muted);line-height:1.55}
+  .myq .myqn{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 12px}
+  .myq .myqgo{width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,var(--gold-dim),var(--gold-soft));color:#1a1510;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer}
+  .myq .myqf{font-size:11.5px;color:var(--faint);text-align:center;margin-top:6px}
   .haveq .hqrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
   .hqbtn.sm{padding:6px 11px;font-size:12px}
   .hqbtn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line-soft);font-weight:400}
@@ -335,6 +346,7 @@ button:disabled{cursor:not-allowed}
   </div>
 
   <div id="haveQ" class="haveq" style="display:none"></div>
+  <div id="myQPage" class="myq" style="display:none"></div>
   <div id="loadingBox" class="loading">กำลังโหลด…</div>
 
   <div id="wizard" style="display:none">
@@ -490,7 +502,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P136-MYPASSES';
+var BUILD='P138-MYQUEUES';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -535,7 +547,13 @@ function cleanSelfUrl(){
  * และถ้าเขาบุ๊กมาร์กไว้ จะได้ลิงก์ที่ใช้ซ้ำได้จริง */
 function tidyUrlAfterLogin(){
   try{ var c=cleanSelfUrl(); if(c!==location.href) history.replaceState(null,'',c); }catch(e){} }
-function initLiff(){ if(!LIFF_ID||typeof liff==='undefined')return;
+/* หน้าแรกต้องรอให้ LINE ตอบก่อน (ไม่เกิน 2.5 วิ) จะได้หาคิวที่ผูกกับบัญชี LINE ได้ */
+/* ถือว่า "ยังรอ LINE" ไว้ก่อนจนกว่า initLiff จะตอบ — ข้อมูลร้านอาจมาถึงก่อน window.onload (ตอนที่ LINE เริ่มทำงาน) */
+var LIFF_PENDING=!!LIFF_ID, LIFF_DONE=function(){};
+var LIFF_WAIT=new Promise(function(res){ LIFF_DONE=function(){ LIFF_PENDING=false; res(); }; });
+function lineIdToken(){ try{ return (typeof liff!=='undefined' && liff.getIDToken && liff.getIDToken())||''; }catch(e){ return ''; } }
+function initLiff(){ if(!LIFF_ID||typeof liff==='undefined'){ LIFF_DONE(); return; }
+  LIFF_PENDING=true;
   try{ liff.init({liffId:LIFF_ID}).then(function(){
       if(!liff.isLoggedIn()&&!liff.isInClient()){
         /* ❗ ต้องระบุ redirectUri เป็นหน้าปัจจุบันเสมอ
@@ -545,7 +563,7 @@ function initLiff(){ if(!LIFF_ID||typeof liff==='undefined')return;
       }
       tidyUrlAfterLogin();
       return liff.getProfile(); })
-    .then(function(p){ if(p){LINE_PROFILE=p;applyLineProfile(p);} }).catch(function(){}); }catch(e){} }
+    .then(function(p){ if(p){LINE_PROFILE=p;applyLineProfile(p);} LIFF_DONE(); }).catch(function(){ LIFF_DONE(); }); }catch(e){ LIFF_DONE(); } }
 function applyLineProfile(p){ var ln=document.getElementById('cLine'); if(ln&&!ln.value)ln.value=p.displayName||'';
   var hi=document.getElementById('liffHi'); if(hi){ if(p.pictureUrl){document.getElementById('liffAv').style.backgroundImage='url("'+p.pictureUrl+'")';}
     document.getElementById('liffName').innerText=p.displayName||''; hi.style.display='flex'; } }
@@ -623,17 +641,59 @@ function onCat(res){ try{
     document.getElementById('shopSub').innerText=(CAT.shop&&CAT.shop.subtitle)||'';
     document.getElementById('tPhone').innerText=(CAT.shop&&CAT.shop.phone)||'';
     if(!CAT.services||!CAT.services.length){ showFatal('ยังไม่มีข้อมูลบริการในระบบ'); return; }
-    document.getElementById('loadingBox').style.display='none';
-    document.getElementById('wizard').style.display='block';
     var t=new Date(); TODAY=iso(t); calY=t.getFullYear(); calM=t.getMonth();
     buildTechniques(); buildModes(); buildStaff(); syncModeUI();
-    document.getElementById('navBar').style.display='block';
-    renderStep();
-    openLotLink();     /* ลิงก์ล็อตที่ร้านส่งให้ทางไลน์ (?lot=B00042) */
-    /* เปิดหน้ามาแล้วเคยจองไว้ภายใน 24 ชม. → บอกเลยว่ามีคิวอยู่ ไม่ต้องจองซ้ำ (8 ธ.ค. 2026) */
-    myMigrate();
-    if(myList().length) showHaveQueue(null);
+    gateMyQueues();    /* มีคิวค้าง → หน้า "คิวที่คุณจองไว้" ก่อน · ไม่มี → เลือกบริการทันที */
   }catch(e){ showFatal('เกิดข้อผิดพลาด:<br><small style="color:var(--faint)">'+(e&&e.message?e.message:e)+'</small>'); } }
+
+/* ===== หน้าแรก: "คิวที่คุณจองไว้" (11 ธ.ค. 2026) =====
+ * ❗ ที่มา: ลูกค้าจองคิวซ้อนโดยไม่รู้ตัว แล้วได้ใบจองใบเก่ากลับมาเงียบ ๆ เข้าใจว่าจองได้แล้ว
+ * กติกาที่เจ้าของร้านกำหนด:
+ *   · มีคิวที่ยังไม่จบ (ไม่ใช่ เช็คเอาต์/ยกเลิก/ไม่มา) → ขึ้นรายการทุกคิว ดูใบจองได้รายคิว
+ *     ด้านล่างสุดมีปุ่ม [จองคิวเพิ่ม] — กดแล้วถึงจะเห็นตัวเลือกบริการ และถือว่ายืนยันจองเพิ่มแล้ว
+ *   · ไม่มีคิวค้าง → ข้ามหน้านี้ ไปเลือกบริการทันที
+ * แหล่งคิว: ใบที่จองจากเครื่องนี้ (รหัสคิว+เบอร์) และบัญชี LINE (เซิร์ฟเวอร์ตรวจ token กับ LINE เอง) */
+var MYQ=[];
+function startWizard(){ document.getElementById('loadingBox').style.display='none';
+  var pg=document.getElementById('myQPage'); if(pg) pg.style.display='none';
+  document.getElementById('wizard').style.display='block';
+  document.getElementById('navBar').style.display='block';
+  renderStep();
+  openLotLink(); }     /* ลิงก์ล็อตที่ร้านส่งให้ทางไลน์ (?lot=B00042) */
+function gateMyQueues(){ myMigrate();
+  var items=myList().map(function(x){ return { booking_id:x.booking_id, phone:x.phone||phoneOfPass(x.pass) }; });
+  /* ไม่มีอะไรให้ถามเลย (ไม่มีใบในเครื่อง และไม่ได้เปิดผ่าน LINE) → เลือกบริการทันที ไม่ต้องรอ */
+  if(!items.length && !LIFF_PENDING && !lineIdToken()){ startWizard(); return; }
+  document.getElementById('loadingBox').innerText='กำลังตรวจคิวของคุณ…';
+  Promise.race([LIFF_WAIT, new Promise(function(r){ setTimeout(r,2500); })]).then(function(){
+    var tok=lineIdToken();
+    if(!items.length && !tok){ startWizard(); return; }
+    callApi('myQueues',{ items:items, id_token:tok }).then(function(r){
+      if(!(r&&r.ok&&r.data)){ startWizard(); if(myList().length) showHaveQueue(null); return; }
+      (r.data.gone||[]).forEach(myRemove);
+      MYQ=(r.data.queues||[]);
+      MYQ.forEach(function(q){ myAdd({ booking_id:q.booking_id, date:q.date, start:q.start, phone:q.phone, pass:q.pass }); });
+      if(MYQ.length) showMyQueuesPage(); else startWizard();
+    }).catch(function(){ startWizard(); if(myList().length) showHaveQueue(null); }); }); }
+function phoneOfPass(pass){ var r=((pass&&pass.rows)||[]).filter(function(x){ return x&&x.k==='เบอร์โทร'; })[0]; return r?String(r.v||''):''; }
+function passRow(pass,k){ var r=((pass&&pass.rows)||[]).filter(function(x){ return x&&x.k===k; })[0]; return r?String(r.v||''):''; }
+function showMyQueuesPage(){ var pg=document.getElementById('myQPage'); if(!pg) return;
+  document.getElementById('loadingBox').style.display='none';
+  var ph=(CAT&&CAT.shop&&CAT.shop.phone)||'';
+  pg.innerHTML='<div class="myqh">คุณมีคิวที่จองไว้ '+MYQ.length+' คิว</div>'+
+    '<div class="myqs">คิวเหล่านี้เข้าระบบเรียบร้อยแล้ว ไม่ต้องจองซ้ำ</div>'+
+    MYQ.map(function(q,i){ var tech=passRow(q.pass,'ช่าง'), item=passRow(q.pass,'รายการ');
+      return '<div class="myqrow"><div class="l"><div class="d">'+esc(dateLongTH(q.date))+' · '+esc(q.start||'')+' น.</div>'+
+        '<div class="m">'+esc(q.booking_id)+(tech?(' · '+esc(tech)):'')+'</div>'+
+        (item?('<div class="m">'+esc(item)+'</div>'):'')+'</div>'+
+        '<button type="button" class="hqbtn sm" onclick="viewMyQ('+i+')">ดูใบจอง</button></div>'; }).join('')+
+    '<div class="myqn">ต้องการเลื่อนหรือยกเลิกคิว กรุณาโทรแจ้งร้าน'+(ph?(' '+esc(ph)):'')+' เจ้าหน้าที่จะจัดให้ค่ะ</div>'+
+    '<button type="button" class="myqgo" onclick="bookMore()">จองคิวเพิ่ม</button>'+
+    '<div class="myqf">กดแล้วถือว่ายืนยันจะจองเพิ่มอีกคิว</div>';
+  pg.style.display='block'; }
+function viewMyQ(i){ var q=MYQ[i]; if(q&&q.pass) renderPass(q.pass); }
+/* [จองคิวเพิ่ม] = ลูกค้ารับรู้คิวเดิมทั้งหมดแล้วและยืนยันจองเพิ่ม → ด่านกันซ้ำที่เซิร์ฟเวอร์จะไม่ถามซ้ำ */
+function bookMore(){ DUPOK=true; lastClear(); startWizard(); window.scrollTo(0,0); }
 
 /* ลิงก์ประจำล็อต — ร้านคัดลอกจากหน้ารับสินค้าแล้วส่งให้ลูกค้าในไลน์
  * ⛔ ลิงก์ทำหน้าที่ "เลือกล็อตให้ล่วงหน้า" เท่านั้น ลูกค้ายังเดินครบทุกขั้นเหมือนจองปกติ
@@ -1432,6 +1492,7 @@ var MYKEY='h265_my_bookings';
 function todayLocal(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function myList(){ try{ var a=JSON.parse(localStorage.getItem(MYKEY)||'[]'), t=todayLocal();
     return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.booking_id&&String(o.date||'').slice(0,10)>=t; }); }catch(e){ return []; } }
+function myRemove(id){ try{ var a=myList().filter(function(x){ return String(x.booking_id)!==String(id); }); localStorage.setItem(MYKEY,JSON.stringify(a)); }catch(e){} }
 function myGet(id){ return myList().filter(function(o){ return String(o.booking_id)===String(id); })[0]||null; }
 function myAdd(o){ if(!o||!o.booking_id) return; try{
     var a=myList().filter(function(x){ return String(x.booking_id)!==String(o.booking_id); }); a.push(o);
@@ -1503,6 +1564,8 @@ function onBooked(res){ var btn=document.getElementById('nextBtn'); btn.disabled
      * ไม่งั้นเขาจะเห็นเลขเดิมที่บอกว่า "ยังมี" แล้วกดยืนยันวนอยู่อย่างนั้น (เกิดจริง 29 พ.ย. 2026) */
     /* เบอร์นี้มีคิวค้างอยู่แล้วคนละวัน — เตือนครั้งเดียว กดยืนยันอีกทีถึงจะจองเพิ่มได้จริง
      * ถ้าเขาแค่เข้าใจผิดว่าใบแรกไม่ติด จะได้เห็นคิวเดิมของตัวเองตรงนี้แล้วเลิกจองซ้ำ */
+    /* รหัสกันยิงซ้ำของคิวก่อนหน้าค้างอยู่ — ออกรหัสใหม่แล้วส่งอีกครั้งเอง ลูกค้าไม่ต้องทำอะไร */
+    if(res&&res.code==='REQ_STALE' && !doSubmit._retried){ lastClear(); doSubmit._retried=true; doSubmit(); return; }
     if(res&&res.code==='DUP_OPEN'){
       var op=(res.data&&res.data.open)||{};
       DUPOK=true;
@@ -1539,10 +1602,11 @@ function onBooked(res){ var btn=document.getElementById('nextBtn'); btn.disabled
     money:[{k:'มูลค่างานรวม',v:tot},{k:'มัดจำที่ใช้ได้',v:dep,tone:'ok'},{k:'คงเหลือหน้าร้าน',v:rem,tone:'gold'}]
   };
   /* เก็บใบจองไว้ในเครื่อง — เปิดหน้ามาใหม่จะได้กด "ดูใบจอง" ได้ ไม่ต้องจองซ้ำ (8 ธ.ค. 2026) */
-  lastSet({ req_id:REQID, booking_id:String(b.booking_id||''), date:(b.date||STATE.date),
-            start:String(b.start||STATE.startTime||'') });
+  /* จองสำเร็จแล้ว = รหัสกันยิงซ้ำหมดหน้าที่ ต้องล้างทิ้ง ไม่งั้นการจองครั้งถัดไปจะได้ "ใบเดิม" คืนมาเงียบ ๆ (11 ธ.ค. 2026)
+   * ใบจองเก็บแยกไว้ใน MYKEY แล้ว ไม่หายไปด้วย */
+  lastClear(); doSubmit._retried=false;
   myAdd({ booking_id:String(b.booking_id||''), date:String(b.date||STATE.date).slice(0,10),
-          start:String(b.start||STATE.startTime||''), pass:pass });
+          start:String(b.start||STATE.startTime||''), phone:String(b.phone||v('cPhone')||''), pass:pass });
   renderPass(pass); }
 function renderPass(pass){ document.getElementById('ticketBody').innerHTML=passHTML(pass);
   document.getElementById('ticketModal').style.display='flex'; }
