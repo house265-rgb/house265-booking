@@ -318,15 +318,29 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .prepcard .pt{display:flex;justify-content:space-between;font-weight:500;color:var(--gold-soft);margin-bottom:8px;font-size:14px}
 .prepcard .prepalert{background:rgba(255,107,107,.12);border:1px solid var(--crit);border-radius:9px;padding:8px 11px;margin-bottom:9px;font-size:12.5px;color:var(--crit);line-height:1.6}
 .prepcard .prepok{font-size:12.5px;color:var(--ok,#6cc48f);margin-bottom:9px}
-.prepcard .prow .cmp{color:var(--muted);font-size:11.5px;line-height:1.7}
-.prepcard .prow.short{border-left:3px solid var(--crit);padding-left:8px}
-.prepcard .prow.short .cmp{color:var(--crit)}
-.prepcard .prow.short .cmp b{color:var(--crit);font-weight:500}
-.prepcard .prow.tight{border-left:3px solid var(--warn);padding-left:8px}
-.prepcard .prow.tight .cmp{color:var(--warn)}
-.prow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
-.prow .q{font-weight:600;color:var(--gold-soft);font-family:'IBM Plex Mono';white-space:nowrap}
-.prow small{color:var(--faint)}
+.prepcard .ptab{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(100px,138px));column-gap:0;align-items:stretch}
+.prepcard .ptab>div{padding:7px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.prepcard .ptab .ph{border-top:0;padding:2px 0 6px 10px;align-items:flex-end;font-size:11.5px;color:var(--gold-soft);font-weight:500;text-align:right}
+.prepcard .ptab .ph.sp{text-align:left;align-items:flex-start;padding-left:0}
+.prepcard .ptab .sp{display:block;font-size:13px;line-height:1.45;min-width:0;padding-top:9px}
+.prepcard .ptab .sp small{color:var(--faint)}
+.prepcard .ptab .n{padding-left:10px !important;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;line-height:1.35;white-space:nowrap}
+.prepcard .ptab .n small{color:var(--muted);font-size:11px}
+.prepcard .ptab .n.bal.neg{color:var(--crit);font-weight:500}
+.prepcard .ptab .n.bal.zero{color:var(--warn);font-weight:500}
+.prepcard .ptab .n.bal.pos{color:var(--ok,#6cc48f)}
+.prepcard .ptab .sp.neg{box-shadow:inset 3px 0 0 var(--crit);padding-left:9px}
+.prepcard .ptab .sp.zero{box-shadow:inset 3px 0 0 var(--warn);padding-left:9px}
+.prepcard .plegend{font-size:11px;color:var(--faint);margin-top:8px;line-height:1.6}
+/* จอแคบ: ชื่อรุ่นเต็มบรรทัด ตัวเลขสามช่องเรียงตรงกันข้างใต้ · หน่วย QR ตกบรรทัดใหม่ */
+@media (max-width:640px){
+  .prepcard .ptab{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}
+  .prepcard .ptab .sp{grid-column:1/-1;padding-bottom:2px}
+  .prepcard .ptab .ph.sp{display:none}
+  .prepcard .ptab .n{border-top:0;padding-top:0}
+  .prepcard .ptab .n small{display:block}
+  .prepcard .ptab .n{padding-left:6px !important}
+}
 .bk{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
 .bk .tm{text-align:center;min-width:48px}.bk .tm b{color:var(--gold-soft);font-size:15px}.bk .tm small{display:block;color:var(--faint);font-size:11px}
 .bk .info{flex:1;min-width:0}.bk .info b{font-weight:500}
@@ -516,7 +530,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P131-PACKSIZE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P132-PREPTABLE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1311,22 +1325,31 @@ function prepSummary(list,title){ var pm={};
        +'<span style="color:var(--muted)">รีบหาผมมาเติมก่อนถึงวันนัด ไม่งั้นต้องเลื่อนคิวหรือเปลี่ยนรุ่นให้ลูกค้า</span></div>')
     : '<div class="prepok">✓ ผมในสต็อกพอสำหรับทุกคิวที่จะถึง</div>';
 
+  /* ตารางเทียบ: รุ่นผม | จอง | สต็อก | เหลือ — อ่านตัวเลขเรียงตรงกันท้ายแถว ไม่ต้องอ่านประโยค
+   * เหลือ = สต็อก − จอง (ติดลบ = ต้องหาผมเพิ่มเท่านั้น · 0 = พอดีไม่มีสำรอง) */
+  h+='<div class="ptab"><div class="ph sp">รุ่นผม</div><div class="ph">จอง</div><div class="ph">สต็อก</div><div class="ph">เหลือ</div>';
   rows.forEach(function(r){ var sz=r.size?(/^\d+$/.test(String(r.size))?(r.size+'นิ้ว'):r.size):'-';
-    var cls=r.short>0?'short':(r.stock===r.qr?'tight':'ok');
-    var mark=r.short>0?'⚠':(r.stock===r.qr?'●':'✓');
-    h+='<div class="prow '+cls+'"><span class="l"><b>'+esc(r.tech)+'</b> · '+esc(sz)+(r.grade?(' · เกรด '+esc(r.grade)):'')+' · <span style="color:var(--muted)">'+esc(r.color||'-')+'</span>'+(r.texture?(' · '+esc(r.texture)):'')+' <small>· '+r.queues+' คิว</small>'
-      +'<br><small class="cmp">'+mark+' ต้องใช้ '+esc(unitOfTech(r.tech,r.qr))+' · มีในสต็อก '+esc(unitOfTech(r.tech,r.stock))
-      +(r.short>0?(' · <b>ขาด '+esc(unitOfTech(r.tech,r.short))+'</b>')
-                 :(r.stock===r.qr?' · พอดีเป๊ะ ไม่มีสำรอง':' · เหลือ '+esc(unitOfTech(r.tech,r.stock-r.qr))))+'</small></span>'
-      +'<span class="q">'+esc(unitOfTech(r.tech,r.qr))+'</span></div>'; });
+    var bal=r.stock-r.qr, cls=bal<0?'neg':(bal===0?'zero':'pos');
+    h+='<div class="sp '+cls+'"><b>'+esc(r.tech)+'</b> · '+esc(sz)+(r.grade?(' · เกรด '+esc(r.grade)):'')+' · '+esc(r.color||'-')+(r.texture?(' · '+esc(r.texture)):'')+' <small>· '+r.queues+' คิว</small></div>'
+      +'<div class="n">'+qtyCell(r.tech,r.qr)+'</div>'
+      +'<div class="n">'+qtyCell(r.tech,r.stock)+'</div>'
+      +'<div class="n bal '+cls+'">'+qtyCell(r.tech,bal)+'</div>'; });
+  h+='</div><div class="plegend">เหลือ = สต็อก − จอง · <span style="color:var(--crit)">ติดลบ = ขาด ต้องหาผมเพิ่ม</span> · <span style="color:var(--warn)">0 = พอดีเป๊ะ ไม่มีสำรอง</span></div>';
   return h+'</div>'; }
+/* ช่องตัวเลขในตารางเตรียมผม: "200 ช่อ (2 QR)" · ติดลบใส่เครื่องหมายทั้งสองหน่วย
+ * หน่วยมาจาก unitParts ตัวเดียวกับ unitOfTech — ห้ามคิดช่อ/มัดเองซ้ำ */
+function qtyCell(tech,qr){ var neg=qr<0, u=unitParts(tech,Math.abs(qr)), sg=neg?'\u2212':'';
+  return '<span>'+(u.main?(esc(sg+u.main)+' <small>('+esc(sg+u.qr)+')</small>'):esc(sg+u.qr))+'</span>'; }
 /* จำนวน QR → ข้อความกลาง ๆ ตอนรวมหลายเทคนิคเข้าด้วยกัน (หน่วยช่อ/มัดบวกข้ามเทคนิคไม่ได้) */
 function unitAny(qr){ return fmt(qr)+' QR'; }
 /* แปลงจำนวน QR → หน่วยของเทค (อนุมานจาก qty_label ของตัวอย่างในคิว) */
-function unitOfTech(tech,qr){ var s=(QUEUE&&QUEUE.upcoming||[]).filter(function(b){return b.technique===tech&&b.qty_mad>0;})[0];
+function unitOfTech(tech,qr){ var u=unitParts(tech,qr); return u.main?(u.main+' ('+u.qr+')'):u.qr; }
+/* {main:'200 ช่อ', qr:'2 QR'} · ไม่รู้หน่วยของเทคนิค → main ว่าง แสดงเป็น QR อย่างเดียว */
+function unitParts(tech,qr){ var s=(QUEUE&&QUEUE.upcoming||[]).filter(function(b){return b.technique===tech&&b.qty_mad>0;})[0];
+  var out={main:'',qr:fmt(qr)+' QR'};
   if(s){ var m=String(s.qty_label).match(/([\d.,]+)\s*(\S+)/); if(m){ var per=Number(String(m[1]).replace(/,/g,''))/s.qty_mad;
-    if(isFinite(per)) return fmt(Math.round(per*qr*100)/100)+' '+m[2]+' ('+fmt(qr)+' QR)'; } }
-  return fmt(qr)+' QR'; }
+    if(isFinite(per)) out.main=fmt(Math.round(per*qr*100)/100)+' '+m[2]; } }
+  return out; }
 /* ❗ 28 พ.ย. 2026: ตรงนี้เคยประกอบบรรทัดสเปกเองแล้วลืม "เกรด" → ลูกค้าจอง ตัดสด กับ ตัดสด พรีเมี่ยม
  * ดูบนการ์ดแล้วแยกไม่ออก · แถมเรียงคนละแบบกับการ์ดคิวที่ POS
  * ตอนนี้เซิร์ฟเวอร์ส่ง `spec` มาให้ (bkSpec_ นิยามเดียว) หน้านี้แค่วาด ห้ามประกอบเองอีก */
