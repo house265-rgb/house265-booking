@@ -471,8 +471,7 @@ button:disabled{cursor:not-allowed}
   <div class="mbox">
     <div class="mh">ตรวจสอบสลิปอีกครั้ง</div>
     <div class="mt" id="slipMsg"></div>
-    <div class="slipwarnbox">⚠ <b>หากใช้สลิปนี้ต่อ</b> คุณยังจองคิวได้ แต่ร้าน<b>บันทึกประวัติการแนบสลิปไว้แล้ว</b> และจะตรวจยอดโอนกับบัญชีร้านทุกรายการ<br>
-      หากพบว่าชำระมัดจำไม่ถูกต้อง <b>คิวของคุณจะถูกยกเลิกทันที</b></div>
+    <div class="slipwarnbox" id="slipWarnBox"></div>
     <div class="mf" style="display:flex;flex-direction:column;gap:10px">
       <button onclick="slipRetry()" style="padding:14px 22px;background:linear-gradient(100deg,var(--gold-dim),var(--gold-soft));color:#1a1a1a">แนบสลิปใหม่</button>
       <button onclick="slipKeep()" style="padding:12px 22px;background:transparent;color:var(--muted);border:1px solid var(--line)">ใช้สลิปนี้ต่อ · ให้ร้านตรวจสอบ</button>
@@ -519,7 +518,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P140-SLIPGATE';
+var BUILD='P141-SLIPNOTE';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -1820,7 +1819,11 @@ function onSlipChange(){ var f=document.getElementById('slip').files[0]; SLIPCHK
   return mine; }
 /* code = รหัสสั้นส่งให้เซิร์ฟเวอร์ประกอบธง (dup:BK… / noqr / notslip) — ข้อความธงสร้างที่เซิร์ฟเวอร์ที่เดียว */
 function slipWarn(msg,code,statText){ SLIPCHK.history.push(code); slipStat('warn','⚠ '+statText+' — ร้านจะตรวจก่อนยืนยันคิว');
-  document.getElementById('slipMsg').innerText=msg; document.getElementById('slipModal').style.display='flex'; refreshNav(); }
+  document.getElementById('slipMsg').innerText=msg;
+  /* กล่องเตือนแก้ได้ที่ Settings → slipWarnNote (เซิร์ฟเวอร์ส่งข้อความมาตรฐานมาให้ถ้าเว้นว่าง) · **คำ** = ตัวหนา */
+  var wt=String((CAT&&CAT.shop&&CAT.shop.slipWarnNote)||''), wb=document.getElementById('slipWarnBox');
+  wb.innerHTML=esc(wt).replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/\r?\n/g,'<br>'); wb.style.display=wt?'block':'none';
+  document.getElementById('slipModal').style.display='flex'; refreshNav(); }
 function slipRetry(){ document.getElementById('slipModal').style.display='none';
   var el=document.getElementById('slip'); el.value=''; SLIPCHK.ref=''; SLIPCHK.hash=''; SLIPCHK.qr=''; SLIPCHK.busy=null; SLIPCHK.pending=false; slipStat('',''); refreshNav();
   try{ el.click(); }catch(e){} }
