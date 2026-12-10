@@ -229,6 +229,7 @@
   .lothd .u{font-size:12px;color:var(--muted)}
   .lothd .r{margin-left:auto;font-size:12px;color:var(--muted)}
   .lothd .wtag{margin-left:auto;font-size:11px;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:2px 8px}
+  .lothd .wtag+.r{margin-left:0}   /* มีป้ายวิธีขายแล้ว คงเหลือต่อท้ายชิดกัน ไม่แยกกันคนละมุม */
   .lotq{display:flex;align-items:center;gap:8px;margin-top:8px}
   .lotq button{width:40px;height:36px;background:var(--panel-2);color:var(--gold-soft);font-size:22px;border:1px solid var(--line-soft);border-radius:9px;cursor:pointer;line-height:1}
   .lotq button[disabled]{opacity:.3;cursor:default}
@@ -487,7 +488,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P130-PREPSTOCK';
+var BUILD='P131-PACKSIZE';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -645,7 +646,7 @@ function openLotLink(){ var m=String(location.search||'').match(/[?&]lot=([A-Za-
   resetHair(); STATE.track='lot';
   STATE.grade=String(all.grade||''); STATE.texture=String(all.texture||'');
   STATE.color=String(all.color||''); STATE.size=digits(all.length_in);
-  if(bkStock(all)>0) STATE.lotQty[bid]=all.sell_whole?bkStock(all):1;
+  var lv0=lotFirstLevel(all); if(lv0>0) STATE.lotQty[bid]=lv0;
   buildTechniques(); buildModes(); syncModeUI();
   STEP=2; renderStep();
   if(bkStock(all)<=0) showMsg('ผมล็อตนี้ถูกจองไปหมดแล้วค่ะ\n\nเลือกล็อตอื่นที่ยังว่างได้เลยนะคะ','ผมล็อตนี้ไม่ว่างแล้ว'); }
@@ -768,22 +769,40 @@ function lotTotalQty(){ var n=0; Object.keys(STATE.lotQty||{}).forEach(function(
 function lotAmt(l,q){ var a=(l&&l.amounts)||[]; q=Math.max(0,Math.round(q||0));
   return Number(a[q]!=null?a[q]:(a.length?a[a.length-1]:0))||0; }
 function lotSelTotal(){ var tt=0; lotsForTech().forEach(function(l){ var q=lotQtyOf(l.batch_id); if(q>0) tt+=lotAmt(l,q); }); return tt; }
+/* ---- จำนวนที่ "กดได้จริง" ของล็อต ----
+ * เซิร์ฟเวอร์คิดมาให้เสร็จแล้วใน l.levels (แบ่งอิสระ / ชุดละ N / ยกทั้งล็อต รวมอยู่ในนี้หมด)
+ * ⛔ หน้าเว็บห้ามคิดขั้นบันไดเอง ไม่งั้นวันที่กฎเปลี่ยน จะมีสองนิยามที่ไม่ตรงกัน
+ *   แล้วเลขบนจอจะเป็นจำนวนที่เซิร์ฟเวอร์ปฏิเสธ (บัคเงียบที่เจอมาแล้วหลายรอบ) */
+function lotLevels(l){ var a=(l&&l.levels)||[], out=[];
+  for(var i=0;i<a.length;i++){ var n=Math.round(Number(a[i])||0); if(n>0) out.push(n); }
+  return out; }
+function lotFirstLevel(l){ var a=lotLevels(l); return a.length?a[0]:0; }
+function lotLastLevel(l){ var a=lotLevels(l); return a.length?a[a.length-1]:0; }
+/* ปรับจำนวนให้ลงล็อกับรายการที่กดได้ (เอาตัวที่ ≤ q ที่ใหญ่สุด · ไม่มีเลยถอยไปตัวแรก) */
+function lotSnap(l,q){ var a=lotLevels(l); if(!a.length) return 0; q=Math.round(Number(q)||0);
+  var best=0; for(var i=0;i<a.length;i++){ if(a[i]<=q) best=a[i]; }
+  return best||a[0]; }
+function lotLevelIdx(l,q){ var a=lotLevels(l);
+  for(var i=0;i<a.length;i++){ if(a[i]===q) return i; }
+  return a.indexOf(lotSnap(l,q)); }
 /* ล็อตที่หลุดจากตัวกรอง/ของหมดไปแล้ว ต้องถูกตัดออกจากที่เลือกไว้ ไม่ปล่อยให้ค้างเงียบ ๆ */
 function lotPrune(){ var ok={}; matchedLots().forEach(function(l){ ok[String(l.batch_id)]=l; });
   Object.keys(STATE.lotQty||{}).forEach(function(k){ var l=ok[k];
     if(!l){ delete STATE.lotQty[k]; return; }
-    var q=lotQtyOf(k);
-    if(l.sell_whole) q=bkStock(l);                       /* ขายยกชุด = ต้องเอาทั้งล็อตที่เหลือ */
-    if(q>bkStock(l)) q=bkStock(l);
+    var q=lotSnap(l,Math.min(lotQtyOf(k),bkStock(l)));
     if(q<=0) delete STATE.lotQty[k]; else STATE.lotQty[k]=q; }); }
+/* +/- = เดินขึ้นลงตามรายการ levels ทีละขั้น · ลงต่ำกว่าขั้นแรก = ยกเลิกล็อตนั้น */
 function lotStep(bid,d){ var l=lotOf(bid); if(!l) return;
+  var a=lotLevels(l); if(!a.length) return;
   var cur=lotQtyOf(bid);
-  if(l.sell_whole){ STATE.lotQty[String(bid)]=cur>0?0:bkStock(l); }      /* กดการ์ดยกชุด = เลือก/ยกเลิกทั้งชุด */
-  else { var q=Math.max(0,Math.min(bkStock(l),cur+d)); if(q>0) STATE.lotQty[String(bid)]=q; else delete STATE.lotQty[String(bid)]; }
+  if(cur<=0){ if(d>0) STATE.lotQty[String(bid)]=a[0]; }
+  else { var j=lotLevelIdx(l,cur)+(d>0?1:-1);
+    if(j<0) delete STATE.lotQty[String(bid)];
+    else if(j<a.length) STATE.lotQty[String(bid)]=a[j]; }
   afterLot(); }
 function lotToggle(bid){ var l=lotOf(bid); if(!l) return;
   if(lotQtyOf(bid)>0){ delete STATE.lotQty[String(bid)]; }
-  else { STATE.lotQty[String(bid)] = l.sell_whole?bkStock(l):1; }
+  else { var q=lotFirstLevel(l); if(q>0) STATE.lotQty[String(bid)]=q; }
   afterLot(); }
 function afterLot(){ lotPrune(); STATE.bundle=Math.max(1,lotTotalQty()); renderLots(); updatePriceHint(); refreshNav(); }
 
@@ -969,23 +988,32 @@ function pickTrack(t){ if(STATE.track===t) return;
 
 function lotBlock(){ return '<span class="lbl">'+lbl('label','lot','เลือกล็อต','Choose a lot')+' <span class="en">(เลือกได้มากกว่า 1)</span></span>'+
   '<div id="lotBox"></div>'; }
-/* การ์ดล็อต: บรรทัดบน = ราคาต่อหน่วย + คงเหลือ/ป้ายยกชุด · บรรทัดล่าง = ปุ่ม +/- และราคารวมของล็อตนั้น
- * หน่วยนับทุกจุดเดินผ่าน qtyUnit ตัวเดียวกับทั้งหน้า (ขนนก=ช่อ · นาโนริง=กรัม) ห้ามฝังคำว่า "ช่อ" ไว้ */
+/* การ์ดล็อต: บรรทัดบน = ราคาต่อหน่วย + คงเหลือ/ป้ายวิธีขาย · บรรทัดล่าง = ปุ่ม +/- และราคารวมของล็อตนั้น
+ * หน่วยนับทุกจุดเดินผ่าน qtyUnit ตัวเดียวกับทั้งหน้า (ขนนก=ช่อ · นาโนริง=กรัม) ห้ามฝังคำว่า "ช่อ" ไว้
+ * ปุ่ม +/- เดินตาม l.levels เท่านั้น — ล็อตที่ขายเป็นชุดจะขึ้นลงทีละชุด ไม่ใช่ทีละ QR */
 function renderLots(){ var box=document.getElementById('lotBox'); if(!box) return; var s=svc();
   var ls=matchedLots();
   if(!ls.length){ box.innerHTML='<div class="mini" style="color:var(--muted)">เลือกเกรด ลักษณะ สี และขนาดให้ครบก่อน แล้วล็อตที่จองได้จะขึ้นตรงนี้</div>'; return; }
   var h='';
   ls.forEach(function(l){ var q=lotQtyOf(l.batch_id), sel=q>0, mx=bkStock(l);
+    var ps=Math.round(Number(l.pack_size)||0), top=lotLastLevel(l);
+    var isAll=(String(l.pack_mode)==='all');
+    var isPack=(String(l.pack_mode)==='pack' && ps>1 && mx>=ps);   /* เหลือไม่ถึงหนึ่งชุด = ขายเหมาที่เหลือ ไม่ใช่ชุด */
+    var tag = isAll ? '<span class="wtag">ยกทั้งล็อต</span>'
+            : (isPack ? ('<span class="wtag">ชุดละ '+esc(qtyUnit(s,ps))+'</span><span class="r">เหลือ '+esc(qtyUnit(s,mx))+'</span>')
+                      : ('<span class="r">เหลือ '+esc(qtyUnit(s,mx))+'</span>'));
+    var note = isAll ? ('ล็อตนี้ขายยกทั้งล็อต '+qtyUnit(s,mx)+' ไม่แบ่งจำหน่าย')
+             : (isPack ? ('ล็อตนี้ขายเป็นชุด กด + เพื่อเพิ่มทีละ '+qtyUnit(s,ps))
+             : (String(l.pack_mode)==='pack' ? ('ล็อตนี้เหลือไม่ถึงหนึ่งชุด ขายเหมาที่เหลือ '+qtyUnit(s,mx)) : ''));
     h+='<div class="lotcard'+(sel?' sel':'')+'" onclick="lotToggle(\''+esc(l.batch_id)+'\')">'+
-       '<div class="lothd"><span class="p">฿'+fmt(lotAmt(l,1))+'</span><span class="u">/ '+esc(qtyUnit(s,1))+'</span>'+
-         (l.sell_whole?'<span class="wtag">ยกชุด</span>':('<span class="r">เหลือ '+esc(qtyUnit(s,mx))+'</span>'))+'</div>'+
+       '<div class="lothd"><span class="p">฿'+fmt(lotAmt(l,1))+'</span><span class="u">/ '+esc(qtyUnit(s,1))+'</span>'+tag+'</div>'+
        '<div class="lotq" onclick="event.stopPropagation()">'+
-         '<button type="button" onclick="lotStep(\''+esc(l.batch_id)+'\',-1)"'+((l.sell_whole||q<=0)?' disabled':'')+'>−</button>'+
+         '<button type="button" onclick="lotStep(\''+esc(l.batch_id)+'\',-1)"'+(q<=0?' disabled':'')+'>−</button>'+
          '<span class="n">'+esc(qtyUnit(s,q))+'</span>'+
-         '<button type="button" onclick="lotStep(\''+esc(l.batch_id)+'\',1)"'+((l.sell_whole&&q>0)||(!l.sell_whole&&q>=mx)?' disabled':'')+'>+</button>'+
+         '<button type="button" onclick="lotStep(\''+esc(l.batch_id)+'\',1)"'+((q>0&&q>=top)?' disabled':'')+'>+</button>'+
          '<span class="amt">'+(q>0?('฿'+fmt(lotAmt(l,q))):'—')+'</span>'+
        '</div>'+
-       (l.sell_whole?('<div class="lotnote">ล็อตนี้ขายยกชุด '+esc(qtyUnit(s,mx))+' ไม่แบ่งจำหน่าย</div>'):'')+
+       (note?('<div class="lotnote">'+esc(note)+'</div>'):'')+
      '</div>'; });
   var tq=lotTotalQty(), tt=lotSelTotal();
   h+='<div class="lotsum"><span>รวม '+esc(qtyUnit(s,tq))+'</span><b>฿'+fmt(tt)+'</b></div>';

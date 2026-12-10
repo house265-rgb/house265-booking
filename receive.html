@@ -145,6 +145,8 @@ td.r,th.r{text-align:right}
 .bkflag{font-family:inherit;font-size:11px;padding:4px 9px;border-radius:999px;cursor:pointer;
   border:1px solid var(--line);background:transparent;color:var(--muted);white-space:nowrap}
 .bkflag.on{border-color:var(--gold,#b09036);color:var(--gold-soft,#e0c580)}
+.packsel{font-family:inherit;font-size:11px;padding:4px 7px;border-radius:999px;cursor:pointer;min-height:34px;
+  background:var(--panel-2,#1b1b1b);color:var(--fg,#eee);border:1px solid var(--line-soft,#333)}
 
 /* แถบความคืบหน้า + สปินเนอร์ในปุ่ม (สถานะกำลังทำงาน) */
 #busybar{position:fixed;top:0;left:0;height:3px;width:0;z-index:9999;pointer-events:none;
@@ -316,20 +318,27 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
       <div class="bkpick" id="bkPick">
         <div class="bkq">ล็อตนี้ให้ลูกค้า<b>จองออนไลน์</b>ได้หรือไม่ <span style="color:var(--crit)">*</span></div>
         <div class="bkhint" id="bkHint">ต้องเลือกก่อนรับเข้า — เลือกแล้วไม่ต้องมาเปิด-ปิดทีหลัง</div>
-        <div class="bkopts">
+        <div class="bkopts" id="bkOpts">
           <button type="button" class="bkopt" data-v="1" onclick="setBookable(1)">
             <b>✅ จองออนไลน์ได้</b><span>ผมเกรดมาตรฐานที่สั่งประจำ · ลูกค้าเลือกได้ในแอป</span></button>
           <button type="button" class="bkopt" data-v="0" onclick="setBookable(0)">
             <b>🏪 ขายหน้าร้านเท่านั้น</b><span>ไม่โผล่ในระบบจอง · เปิดภายหลังได้ที่แท็บล็อต</span></button>
         </div>
-        <!-- วิธีจำหน่าย: ตั้งรายล็อต ไม่ผูกกับเกรด เพราะขึ้นกับของที่รับมาจริง -->
-        <div class="pgrp" id="pgWhole">
+        <!-- วิธีจำหน่าย: ตั้งรายล็อต ไม่ผูกกับเกรด เพราะขึ้นกับของที่รับมาจริง
+             ขายเป็นชุด = ลูกค้ากด +/- ได้ทีละชุด (ยก 1 มัด = 2 QR) ไม่ต้องเหมาทั้งล็อตที่เยอะเกินไป -->
+        <div class="pgrp" id="pgPack">
           <div class="plabel">วิธีจำหน่าย</div>
           <div class="bkopts">
-            <button type="button" class="bkopt on" data-w="0" onclick="setSellWhole(0)">
-              <b>แบ่งขายได้</b><span>ลูกค้าเลือกจำนวนเองได้</span></button>
-            <button type="button" class="bkopt" data-w="1" onclick="setSellWhole(1)">
-              <b>ขายยกชุด</b><span>ลูกค้าต้องจองทั้งล็อต ไม่แบ่งจำหน่าย · หน้าร้านยังแบ่งขายได้ถ้าจำเป็น</span></button>
+            <button type="button" class="bkopt on" data-w="free" onclick="setPackMode('free')">
+              <b>แบ่งขายอิสระ</b><span>ลูกค้าเลือกจำนวนเองได้ทีละ 1 QR</span></button>
+            <button type="button" class="bkopt" data-w="pack" onclick="setPackMode('pack')">
+              <b>ขายเป็นชุด</b><span>ลูกค้ากดเพิ่มทีละชุด · เศษท้ายล็อตขายเหมาที่เหลือ</span></button>
+            <button type="button" class="bkopt" data-w="all" onclick="setPackMode('all')">
+              <b>ขายยกทั้งล็อต</b><span>ต้องจองทั้งล็อต ไม่แบ่งจำหน่าย · หน้าร้านยังแบ่งขายได้ถ้าจำเป็น</span></button>
+          </div>
+          <div class="hide" id="packNWrap" style="margin-top:8px">
+            <input class="in" id="packN" type="number" min="2" step="1" value="2"
+              placeholder="ชุดละกี่ QR" oninput="catHint()">
           </div>
         </div>
         <!-- บอกผลทันทีตั้งแต่ตอนกรอก ว่าล็อตนี้จะไปอยู่หมวดไหนในหน้าจอง และเพราะอะไร -->
@@ -432,7 +441,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
 /* ===== ตั้งค่า: ใส่ลิงก์ /exec ของโปรเจกต์ระบบใหม่ ===== */
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
 
-var BUILD='P130-PREPSTOCK'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
+var BUILD='P131-PACKSIZE'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
 var TOKEN='', DATA=null, BUSY=false, LAST=null;
 
 /* ---- สถานะ "กำลังทำงาน" ----
@@ -793,9 +802,14 @@ function prev(){ var box=document.getElementById('rPrev');
 
 /* ---- ล็อตนี้ให้จองออนไลน์ได้ไหม (P36-LOTFLAG) · บังคับเลือกก่อนรับเข้า ---- */
 var BOOKABLE=null;   /* ต้องเลือกเอง ไม่มีค่าเริ่มต้น */
-var SELLWHOLE=0;
-function setSellWhole(v){ SELLWHOLE=(v?1:0);
-  [].forEach.call(document.querySelectorAll('#pgWhole .bkopt'),function(b){ b.classList.toggle('on', b.getAttribute('data-w')===String(SELLWHOLE)); });
+/* วิธีจำหน่ายของล็อต — ค่าเดียวที่ส่งไปเก็บคือ sell_pack (ว่าง / ตัวเลข / ALL)
+ * ⛔ ห้ามแปลงเป็นธง TRUE-FALSE ที่ไหนอีก เพราะ "ยกทั้งล็อต" กับ "ชุดละ 2" ต้องแยกกันได้ */
+var PACKMODE='free';
+function packNVal(){ return Math.round(Number((document.getElementById('packN')||{}).value)||0); }
+function sellPackVal(){ return PACKMODE==='all'?'ALL':(PACKMODE==='pack'?String(Math.max(2,packNVal())):''); }
+function setPackMode(m){ PACKMODE=(m==='all'||m==='pack')?m:'free';
+  [].forEach.call(document.querySelectorAll('#pgPack .bkopt'),function(b){ b.classList.toggle('on', b.getAttribute('data-w')===PACKMODE); });
+  var w=document.getElementById('packNWrap'); if(w) w.classList.toggle('hide', PACKMODE!=='pack');
   catHint(); }
 /* ★ ล็อตนี้จะไปอยู่หมวดไหนในหน้าจอง — ตัดสินจาก "ราคาของล็อตมาจากไหน" ไม่มีธงให้ใครลืมตั้ง
  *   ตั้งราคาเฉพาะล็อตไว้ = หมวดผมล็อตพิเศษ (ลูกค้าเลือกล็อตเอง เห็นราคาจริงของล็อตนั้น)
@@ -805,11 +819,14 @@ function catHint(){ var el=document.getElementById('catHint'); if(!el) return;
   var own=(document.querySelector('input[name=attachMode]:checked')||{}).value==='own';
   var p=Number((document.getElementById('rAttach')||{}).value)||0;
   if(!BOOKABLE){ el.innerHTML='<b style="color:var(--muted)">ล็อตนี้ไม่เปิดจองออนไลน์</b> — ขายหน้าร้านเท่านั้น'; return; }
-  if(own && p>0){ el.innerHTML='ล็อตนี้จะอยู่ในหมวด <b style="color:var(--gold-soft)">ผมล็อตพิเศษ</b> เพราะตั้งราคาเฉพาะล็อตไว้ '+fmt(p)+' ฿/QR'+
-      (SELLWHOLE?' · ลูกค้าต้องจองยกชุด':'')+'<br>ลูกค้าจะเลือกล็อตนี้เองในหน้าจอง และเห็นราคานี้'; return; }
+  if(own && p>0){ var pv=sellPackVal();
+    var how = pv==='ALL' ? ' · ลูกค้าต้องจองยกทั้งล็อต'
+            : (pv ? (' · ขายเป็นชุด ชุดละ '+fmt(Number(pv))+' QR') : ' · ลูกค้าเลือกจำนวนเองได้');
+    el.innerHTML='ล็อตนี้จะอยู่ในหมวด <b style="color:var(--gold-soft)">ผมล็อตพิเศษ</b> เพราะตั้งราคาเฉพาะล็อตไว้ '+fmt(p)+' ฿/QR'+
+      how+'<br>ลูกค้าจะเลือกล็อตนี้เองในหน้าจอง และเห็นราคานี้'; return; }
   el.innerHTML='ล็อตนี้จะอยู่ในหมวด <b style="color:var(--gold-soft)">มาตรฐาน</b> เพราะใช้ราคาตามตาราง — ระบบหยิบล็อตไหนก็ได้ที่สเปกตรงให้ลูกค้า'; }
 function setBookable(v){ BOOKABLE=(v?1:0);
-  [].forEach.call(document.querySelectorAll('#bkPick .bkopt'),function(b){ b.classList.toggle('on', b.getAttribute('data-v')===String(BOOKABLE)); });
+  [].forEach.call(document.querySelectorAll('#bkOpts .bkopt'),function(b){ b.classList.toggle('on', b.getAttribute('data-v')===String(BOOKABLE)); });
   var hint=document.getElementById('bkHint'); if(hint){ hint.classList.remove('warn');
     hint.innerText=BOOKABLE?'ล็อตนี้จะเข้าระบบจอง ลูกค้าเลือกได้ในแอป':'ล็อตนี้ขายหน้าร้านเท่านั้น · เปิดให้จองภายหลังได้ที่แท็บล็อต'; }
   catHint(); }
@@ -820,7 +837,7 @@ function doReceive(){ if(BUSY)return;
     var bp=document.getElementById('bkPick'); if(bp) bp.scrollIntoView({behavior:'smooth',block:'center'});
     toast('เลือกก่อนว่าล็อตนี้ให้จองออนไลน์ได้หรือไม่',1); return; }
   var vSel=document.getElementById('vSel').value;
-  var base={ received_date:document.getElementById('rDate').value, supplier_id:document.getElementById('supSel').value, bookable:(BOOKABLE?'TRUE':'FALSE'), sell_whole:(SELLWHOLE?'TRUE':'FALSE'),
+  var base={ received_date:document.getElementById('rDate').value, supplier_id:document.getElementById('supSel').value, bookable:(BOOKABLE?'TRUE':'FALSE'), sell_pack:sellPackVal(),
     /* โหมด "ใช้ราคามาตรฐาน" = ส่ง 0 ไป แล้วให้เซิร์ฟเวอร์ไปหยิบราคามาตรฐานเอง
      * ห้ามให้หน้าเว็บก๊อปตัวเลขมาตรฐานมายัดลงล็อต ไม่งั้นราคาจะถูกแช่แข็งไว้ที่ล็อตโดยไม่ตั้งใจ */
     attach_price_per_qr:(PMODE.attach==='own'?(Number(document.getElementById('rAttach').value)||0):0),
@@ -866,7 +883,8 @@ function doReceive(){ if(BUSY)return;
       ['rQty','rCost','rExtra','rAttach','rSell','pQty','pRaw','pLabor','pMat','pWaste','pShip'].forEach(function(id){var e=document.getElementById(id); if(e)e.value='';});
       resetPriceBox(); loadPriceInfo(); prev();
       /* รีเซ็ตตัวเลือกจองออนไลน์ → ล็อตถัดไปต้องเลือกใหม่ ไม่ติดค่าเดิมมาโดยไม่รู้ตัว */
-      BOOKABLE=null; [].forEach.call(document.querySelectorAll('#bkPick .bkopt'),function(b){ b.classList.remove('on'); });
+      BOOKABLE=null; [].forEach.call(document.querySelectorAll('#bkOpts .bkopt'),function(b){ b.classList.remove('on'); });
+      setPackMode('free');   /* วิธีจำหน่ายกลับเป็นค่าเริ่มต้น ล็อตถัดไปไม่ติดค่าเดิมมาเงียบ ๆ */
       var hint1=document.getElementById('bkHint'); if(hint1){ hint1.classList.remove('warn'); hint1.innerText='ต้องเลือกก่อนรับเข้า — เลือกแล้วไม่ต้องมาเปิด-ปิดทีหลัง'; }
       loadVariants(); loadStock(); loadBatches();
     }).catch(function(){ BUSY=false; b.disabled=false; b.innerHTML='รับเข้า + สร้าง QR'; toast('เชื่อมต่อไม่สำเร็จ',1); }); };
@@ -1055,9 +1073,8 @@ function renderBatches(){ var box=document.getElementById('batchBox'); if(!box||
       '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+
       (function(){ var on=(x.bookable!==false);
         return '<button type="button" class="bkflag'+(on?' on':'')+'" title="กดเพื่อสลับ เปิด/ปิด การจองออนไลน์ของล็อตนี้" onclick="toggleBatchBookable(\''+esc(x.batch_id)+'\','+(on?0:1)+')">'+(on?'✅ จองได้':'🏪 หน้าร้าน')+'</button>'; })()+
-      /* ล็อตพิเศษ (ตั้งราคาเฉพาะล็อตไว้) = ลูกค้าเลือกล็อตเอง จึงมีเรื่องยกชุด/แบ่งขาย และมีลิงก์ของตัวเอง */
-      (x.special?(function(){ var w=!!x.sell_whole;
-        return '<button type="button" class="bkflag'+(w?' on':'')+'" title="กดเพื่อสลับ ขายยกชุด / แบ่งขายได้" onclick="toggleBatchWhole(\''+esc(x.batch_id)+'\','+(w?0:1)+')">'+(w?'📦 ขายยกชุด':'✂ แบ่งขายได้')+'</button>'; })():'')+
+      /* ล็อตพิเศษ (ตั้งราคาเฉพาะล็อตไว้) = ลูกค้าเลือกล็อตเอง จึงมีวิธีจำหน่ายให้ตั้ง และมีลิงก์ของตัวเอง */
+      (x.special?packSel(x):'')+
       ((x.special&&x.bookable!==false)?('<button type="button" class="bkflag" title="คัดลอกลิงก์ล็อตนี้ไปส่งให้ลูกค้าในไลน์" onclick="copyLotLink(\''+esc(x.batch_id)+'\')">🔗 คัดลอกลิงก์</button>'):'')+
       '<button class="breprint" onclick="reprintBatch(\''+esc(x.batch_id)+'\')">🖨️ พิมพ์ซ้ำ</button></div></div>'; };
   /* จัดกลุ่มตามวันที่รับเข้า (ใหม่สุดก่อน) */
@@ -1079,13 +1096,25 @@ function toggleBatchBookable(id,to){
     renderBatches(); if(STOCKDATA) loadStock();
     toast('ล็อต '+id+' · '+(to?'เปิดให้จองออนไลน์แล้ว':'ขายหน้าร้านเท่านั้นแล้ว'));
   }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
-/* ล็อตนี้ขายยกชุดหรือแบ่งขาย — ตั้งรายล็อต ไม่ผูกกับเกรด */
-function toggleBatchWhole(id,to){
-  api('setBatchSellWhole',{batch_id:id,sell_whole:(to?'TRUE':'FALSE')}).then(function(r){
-    if(!r||!r.ok){ toast((r&&r.message)||'เปลี่ยนไม่สำเร็จ',1); return; }
-    (BATCHDATA||[]).forEach(function(x){ if(String(x.batch_id)===String(id)) x.sell_whole=!!to; });
+/* วิธีจำหน่ายรายล็อต — ช่องเลือกเดียว ครอบทั้งสามแบบ (อิสระ / ชุดละ N / ยกทั้งล็อต)
+ * ใช้ dropdown แทนปุ่มสลับ เพราะ "ชุดละเท่าไร" เป็นตัวเลข ปุ่มสลับสองสถานะเก็บไม่ได้
+ * ค่าในช่อง = ค่าที่ส่งไปเก็บตรง ๆ (ว่าง / ตัวเลข / ALL) ไม่มีการแปลงกลางทางให้หลงกัน */
+function packSel(x){ var cur=(x.pack_mode==='all')?'ALL':(x.pack_mode==='pack'?String(Math.round(Number(x.pack_size)||0)):'');
+  var qty=Math.max(1,Math.round(Number(x.qty_received)||0));
+  var opts='<option value=""'+(cur===''?' selected':'')+'>✂ แบ่งขายอิสระ</option>';
+  var top=Math.min(qty,12);
+  for(var n=2;n<=top;n++) opts+='<option value="'+n+'"'+(cur===String(n)?' selected':'')+'>📦 ชุดละ '+n+' QR</option>';
+  if(cur&&cur!=='ALL'&&Number(cur)>top) opts+='<option value="'+esc(cur)+'" selected>📦 ชุดละ '+esc(cur)+' QR</option>';
+  opts+='<option value="ALL"'+(cur==='ALL'?' selected':'')+'>🎁 ขายยกทั้งล็อต</option>';
+  return '<select class="packsel" title="วิธีจำหน่ายของล็อตนี้" onchange="setBatchPack(\''+esc(x.batch_id)+'\',this.value)">'+opts+'</select>'; }
+function setBatchPack(id,val){
+  api('setBatchPack',{batch_id:id,sell_pack:String(val==null?'':val)}).then(function(r){
+    if(!r||!r.ok){ toast((r&&r.message)||'เปลี่ยนไม่สำเร็จ',1); renderBatches(); return; }
+    var v=String((r.data&&r.data.sell_pack)||'');
+    (BATCHDATA||[]).forEach(function(x){ if(String(x.batch_id)===String(id)){
+      x.pack_mode=(v==='ALL')?'all':(v?'pack':'free'); x.pack_size=(v&&v!=='ALL')?Number(v):0; } });
     renderBatches();
-    toast('ล็อต '+id+' · '+(to?'ขายยกชุด ไม่แบ่งจำหน่าย':'แบ่งขายได้'));
+    toast('ล็อต '+id+' · '+(v==='ALL'?'ขายยกทั้งล็อต ไม่แบ่งจำหน่าย':(v?('ขายเป็นชุด ชุดละ '+v+' QR'):'แบ่งขายอิสระ')));
   }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 /* ลิงก์ประจำล็อต — ร้านส่งให้ลูกค้าในไลน์ กดแล้วเจอล็อตนี้พร้อมราคา
  * ลิงก์เลือกล็อตให้ล่วงหน้าเท่านั้น ลูกค้ายังเดินครบทุกขั้นเหมือนจองปกติ (รวมคำถามถอดผม + สลิปมัดจำ) */
