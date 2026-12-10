@@ -149,9 +149,13 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(17,16,16,.92);backdr
  * บรรทัดติดต่อลูกค้ายาวเกินไปเมื่อสะกด "LINE" เต็มคำทุกการ์ด · ไอคอนสั้นกว่าและกวาดตาหาเจอเร็วกว่า
  * เป็นป้ายแชทสีเขียวทั่วไป ไม่ใช่โลโก้ LINE ของจริง (ของจริงเป็นเครื่องหมายการค้า) */
 .lineic{display:inline-block;width:15px;height:15px;border-radius:5px;background:#06C755;position:relative;vertical-align:-3px;margin-right:4px;flex:none}
-/* ป้ายรุ่น/ล็อตบนการ์ดคิว + การ์ดเตือนคิวค้าง */
-.lottag{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-right:4px;font-size:11.5px;white-space:nowrap}
-.lottag.bad{border-color:var(--crit);color:var(--crit)}
+/* ป้ายรุ่น/ล็อตบนการ์ดคิว — ต้องสะดุดตา พนักงานใช้เทียบกับสติกเกอร์บนมัดผมก่อนหยิบ
+ * หยิบผิดล็อต = ขายของที่ลูกค้าอีกคนจองไว้ จึงให้เด่นกว่าบรรทัดอื่นบนการ์ด */
+.lottag{display:inline-flex;align-items:center;gap:5px;background:rgba(212,175,110,.14);
+  border:1px solid var(--gold);border-radius:9px;padding:4px 10px;margin:3px 5px 0 0;
+  font-size:12.5px;font-weight:500;color:var(--gold-soft);letter-spacing:.2px;white-space:nowrap}
+.lottag .lk{font-size:11px;opacity:.85}
+.lottag.bad{border-color:var(--crit);background:rgba(255,107,107,.12);color:var(--crit)}
 .stuckcard{border:1px solid var(--warn);border-radius:12px;background:var(--surface2);padding:11px 13px;margin-bottom:10px}
 .stuckcard .sh{font-size:13.5px;color:var(--warn);font-weight:500}
 .stuckcard .sr{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;color:var(--muted);line-height:1.6}
@@ -362,7 +366,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P129-LOTFIX'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P130-PREPSTOCK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -1347,8 +1351,8 @@ function lineTag(id){ id=String(id||'').trim(); return id?('<span class="lineic"
  * เซิร์ฟเวอร์ประกอบข้อความให้ที่เดียว (bkLots_) หน้านี้แค่วาด
  * คิวผมเกรดมาตรฐานไม่มีล็อตเจาะจง → ไม่มีป้ายนี้ การ์ดจึงสั้นเท่าเดิม */
 function lotTags(b){ var ls=(b&&b.lots)||[]; if(!ls.length) return '';
-  return '<div class="mini" style="margin-top:3px">'+ls.map(function(l){
-    return '<span class="lottag'+(l.bad?' bad':'')+'">'+esc(l.text||'')+'</span>'; }).join(' ')+'</div>'; }
+  return '<div class="mini" style="margin-top:4px">'+ls.map(function(l){
+    return '<span class="lottag'+(l.bad?' bad':'')+'"><span class="lk">\u25c6</span>'+esc(l.text||'')+'</span>'; }).join('')+'</div>'; }
 function qRow(b){ return '<div class="sliprow" style="cursor:pointer;align-items:flex-start" onclick="openQueueBooking(\''+esc(b.booking_id)+'\')">'+
   '<div style="text-align:center;min-width:54px"><b style="color:var(--gold-soft);font-size:16px">'+esc(b.start||'--')+'</b><div class="mini">'+esc(b.end||'')+'</div></div>'+
   '<div class="meta"><b style="font-weight:500">'+esc(b.name||'ลูกค้า')+'</b> <span class="faint">'+esc(b.booking_id)+'</span>'+

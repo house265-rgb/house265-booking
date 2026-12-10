@@ -108,8 +108,13 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
  * เป็นป้ายแชทสีเขียวทั่วไป ไม่ใช่โลโก้ LINE ของจริง (ของจริงเป็นเครื่องหมายการค้า) */
 .lineic{display:inline-block;width:15px;height:15px;border-radius:5px;background:#06C755;position:relative;vertical-align:-3px;margin-right:4px;flex:none}
 /* ป้ายรุ่น/ล็อตบนการ์ดคิว + การ์ดเตือนคิวค้าง (ชุดเดียวกับที่ POS) */
-.lottag{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-right:4px;font-size:11.5px;white-space:nowrap}
-.lottag.bad{border-color:var(--crit);color:var(--crit)}
+/* ป้ายรุ่น/ล็อตบนการ์ดคิว — ต้องสะดุดตา พนักงานใช้เทียบกับสติกเกอร์บนมัดผมก่อนหยิบ
+ * หยิบผิดล็อต = ขายของที่ลูกค้าอีกคนจองไว้ จึงให้เด่นกว่าบรรทัดอื่นบนการ์ด */
+.lottag{display:inline-flex;align-items:center;gap:5px;background:rgba(212,175,110,.14);
+  border:1px solid var(--gold);border-radius:9px;padding:4px 10px;margin:3px 5px 0 0;
+  font-size:12.5px;font-weight:500;color:var(--gold-soft);letter-spacing:.2px;white-space:nowrap}
+.lottag .lk{font-size:11px;opacity:.85}
+.lottag.bad{border-color:var(--crit);background:rgba(255,107,107,.12);color:var(--crit)}
 .stuckcard{border:1px solid var(--warn);border-radius:12px;background:var(--surface2);padding:11px 13px;margin-bottom:12px}
 .stuckcard .sh{font-size:13.5px;color:var(--warn);font-weight:500}
 .stuckcard .sr{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;color:var(--muted);line-height:1.6}
@@ -311,6 +316,14 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .dayhead{font-size:15px;font-weight:500;margin:4px 0 10px;color:var(--fg)}.dayhead .d{color:var(--gold-soft)}
 .prepcard{background:linear-gradient(180deg,rgba(200,167,90,.08),transparent);border:1px solid var(--gold-dim);border-radius:12px;padding:13px 15px;margin-bottom:12px}
 .prepcard .pt{display:flex;justify-content:space-between;font-weight:500;color:var(--gold-soft);margin-bottom:8px;font-size:14px}
+.prepcard .prepalert{background:rgba(255,107,107,.12);border:1px solid var(--crit);border-radius:9px;padding:8px 11px;margin-bottom:9px;font-size:12.5px;color:var(--crit);line-height:1.6}
+.prepcard .prepok{font-size:12.5px;color:var(--ok,#6cc48f);margin-bottom:9px}
+.prepcard .prow .cmp{color:var(--muted);font-size:11.5px;line-height:1.7}
+.prepcard .prow.short{border-left:3px solid var(--crit);padding-left:8px}
+.prepcard .prow.short .cmp{color:var(--crit)}
+.prepcard .prow.short .cmp b{color:var(--crit);font-weight:500}
+.prepcard .prow.tight{border-left:3px solid var(--warn);padding-left:8px}
+.prepcard .prow.tight .cmp{color:var(--warn)}
 .prow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
 .prow .q{font-weight:600;color:var(--gold-soft);font-family:'IBM Plex Mono';white-space:nowrap}
 .prow small{color:var(--faint)}
@@ -503,7 +516,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P129-LOTFIX'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P130-PREPSTOCK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1264,19 +1277,51 @@ function statusBadge(s){ var c=(s==='ยืนยัน'||s==='เช็คเ�
 function qSetTab(t){ QTAB=t; renderQueue(); }
 function qSelDay(d){ QSELDAY=d; renderQueue(); }
 function kDate(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+/* คีย์สเปกผม — ต้องใช้สูตรเดียวกันทั้งฝั่งคิวและฝั่งสต็อก ไม่งั้นเทียบกันไม่ติดแบบเงียบ ๆ */
+function prepKey(tech,size,grade,color,texture){
+  return [String(tech||'').trim(), String(size||'').replace(/[^0-9]/g,''),
+          String(grade||'').trim(), String(color||'').trim(), String(texture||'').trim()].join('|'); }
+
 function prepSummary(list,title){ var pm={};
   /* ❗ 28 พ.ย. 2026: เดิมจับกลุ่มโดยไม่นับ "เกรด" → ตัดสด กับ ตัดสด พรีเมี่ยม ยุบเป็นแถวเดียว
    * คนละรุ่น คนละล็อตในสต็อก ถ้ายุบกันช่างหยิบผมผิดรุ่น ต้องแยกแถว */
   list.forEach(function(b){ if(!b.needs_hair)return;
-    var g=b.grade||'', k=b.technique+'|'+b.size+'|'+g+'|'+b.color+'|'+(b.texture||'');
+    var g=b.grade||'', k=prepKey(b.technique,b.size,g,b.color,b.texture);
     if(!pm[k])pm[k]={tech:b.technique,size:b.size,grade:g,color:b.color,texture:b.texture||'',qr:0,queues:0}; pm[k].qr+=b.qty_mad; pm[k].queues+=1; });
   var rows=Object.keys(pm).map(function(k){return pm[k];}); if(!rows.length)return '<div class="prepcard"><div class="mini" style="margin:0">นำผมมาเอง/ขยับปม/ถอด — ไม่ต้องเตรียมผมใหม่</div></div>';
-  rows.sort(function(a,b){ return a.tech<b.tech?-1:(a.tech>b.tech?1:(parseInt(a.size,10)||0)-(parseInt(b.size,10)||0)); });
+
+  /* ★ เทียบกับผมที่มีจริงในสต็อก — ลูกค้าเปลี่ยนใจหน้าร้านได้ ผมที่กันไว้ให้คิวหน้าจึงถูกขายไปก่อนได้
+   * เจ้าของ/ผู้จัดการต้องเห็นตั้งแต่เนิ่น ๆ ว่าต้องรีบหาผมรุ่นไหนมาเติม ไม่ใช่รู้ตอนลูกค้ามาถึงแล้ว
+   * สต็อกมาจากเซิร์ฟเวอร์ (stockBySpec_) นับ QR ที่ยังว่างอยู่จริงทุกล็อต ไม่สนว่าเปิดจองออนไลน์ไหม */
+  var sk={}; ((QUEUE&&QUEUE.stock)||[]).forEach(function(x){
+    sk[prepKey(x.hair_type,x.length_in,x.grade,x.color,x.texture)]=Number(x.qr)||0; });
+  rows.forEach(function(r){ var k=prepKey(r.tech,r.size,r.grade,r.color,r.texture);
+    r.stock=(sk[k]!==undefined?sk[k]:0); r.short=Math.max(0,r.qr-r.stock); });
+
+  /* ของที่ขาดต้องอยู่บนสุด — ไล่จากขาดมากไปน้อย แล้วค่อยเรียงตามปกติ */
+  rows.sort(function(a,b){ if(a.short!==b.short) return b.short-a.short;
+    return a.tech<b.tech?-1:(a.tech>b.tech?1:(parseInt(a.size,10)||0)-(parseInt(b.size,10)||0)); });
   var totQR=rows.reduce(function(a,x){return a+x.qr;},0);
+  var shortRows=rows.filter(function(r){return r.short>0;});
+  var totShort=shortRows.reduce(function(a,x){return a+x.short;},0);
+
   var h='<div class="prepcard"><div class="pt"><span>📦 '+esc(title)+'</span><span>รวม '+fmt(totQR)+' QR</span></div>';
+  h+= shortRows.length
+    ? ('<div class="prepalert">⚠ ผมไม่พอ '+shortRows.length+' รุ่น · ขาดรวม '+esc(unitAny(totShort))+'<br>'
+       +'<span style="color:var(--muted)">รีบหาผมมาเติมก่อนถึงวันนัด ไม่งั้นต้องเลื่อนคิวหรือเปลี่ยนรุ่นให้ลูกค้า</span></div>')
+    : '<div class="prepok">✓ ผมในสต็อกพอสำหรับทุกคิวที่จะถึง</div>';
+
   rows.forEach(function(r){ var sz=r.size?(/^\d+$/.test(String(r.size))?(r.size+'นิ้ว'):r.size):'-';
-    h+='<div class="prow"><span class="l"><b>'+esc(r.tech)+'</b> · '+esc(sz)+(r.grade?(' · เกรด '+esc(r.grade)):'')+' · <span style="color:var(--muted)">'+esc(r.color||'-')+'</span>'+(r.texture?(' · '+esc(r.texture)):'')+' <small>· '+r.queues+' คิว</small></span><span class="q">'+esc(unitOfTech(r.tech,r.qr))+'</span></div>'; });
+    var cls=r.short>0?'short':(r.stock===r.qr?'tight':'ok');
+    var mark=r.short>0?'⚠':(r.stock===r.qr?'●':'✓');
+    h+='<div class="prow '+cls+'"><span class="l"><b>'+esc(r.tech)+'</b> · '+esc(sz)+(r.grade?(' · เกรด '+esc(r.grade)):'')+' · <span style="color:var(--muted)">'+esc(r.color||'-')+'</span>'+(r.texture?(' · '+esc(r.texture)):'')+' <small>· '+r.queues+' คิว</small>'
+      +'<br><small class="cmp">'+mark+' ต้องใช้ '+esc(unitOfTech(r.tech,r.qr))+' · มีในสต็อก '+esc(unitOfTech(r.tech,r.stock))
+      +(r.short>0?(' · <b>ขาด '+esc(unitOfTech(r.tech,r.short))+'</b>')
+                 :(r.stock===r.qr?' · พอดีเป๊ะ ไม่มีสำรอง':' · เหลือ '+esc(unitOfTech(r.tech,r.stock-r.qr))))+'</small></span>'
+      +'<span class="q">'+esc(unitOfTech(r.tech,r.qr))+'</span></div>'; });
   return h+'</div>'; }
+/* จำนวน QR → ข้อความกลาง ๆ ตอนรวมหลายเทคนิคเข้าด้วยกัน (หน่วยช่อ/มัดบวกข้ามเทคนิคไม่ได้) */
+function unitAny(qr){ return fmt(qr)+' QR'; }
 /* แปลงจำนวน QR → หน่วยของเทค (อนุมานจาก qty_label ของตัวอย่างในคิว) */
 function unitOfTech(tech,qr){ var s=(QUEUE&&QUEUE.upcoming||[]).filter(function(b){return b.technique===tech&&b.qty_mad>0;})[0];
   if(s){ var m=String(s.qty_label).match(/([\d.,]+)\s*(\S+)/); if(m){ var per=Number(String(m[1]).replace(/,/g,''))/s.qty_mad;
@@ -1290,8 +1335,8 @@ function lineTag(id){ id=String(id||'').trim(); return id?('<span class="lineic"
 /* ป้ายรุ่น/ล็อตบนการ์ดคิว — ถ้อยคำตรงกับที่พิมพ์บนฉลาก QR และตรงกับการ์ดคิวที่ POS
  * เซิร์ฟเวอร์ประกอบให้ที่เดียว (bkLots_) หน้านี้แค่วาด · คิวเกรดมาตรฐานไม่มีป้ายนี้ */
 function lotTags(b){ var ls=(b&&b.lots)||[]; if(!ls.length) return '';
-  return '<div class="bd">'+ls.map(function(l){
-    return '<span class="lottag'+(l.bad?' bad':'')+'">'+esc(l.text||'')+'</span>'; }).join(' ')+'</div>'; }
+  return '<div class="bd" style="margin-top:4px">'+ls.map(function(l){
+    return '<span class="lottag'+(l.bad?' bad':'')+'"><span class="lk">\u25c6</span>'+esc(l.text||'')+'</span>'; }).join('')+'</div>'; }
 /* การ์ดเตือนคิวเลยวันแล้วยังกันผมไว้ — ชุดเดียวกับที่ POS · จัดการจริงที่ POS ที่เดียวตามกติกาเดิม */
 function stuckCard(st){ if(!st||!Number(st.count)) return '';
   var rows=(st.rows||[]).map(function(b){

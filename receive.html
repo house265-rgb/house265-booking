@@ -186,6 +186,12 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
     width:var(--lw)!important;height:var(--lh)!important;
     padding:2.3mm!important;
     margin:0!important;page-break-after:always;break-after:page;page-break-inside:avoid;overflow:hidden}
+  /* ชดเชยเฉพาะดวงแรก — ขยับ "พื้นที่เนื้อหา" ขึ้น/ลง โดยกล่องยังเท่าหน้ากระดาษเหมือนเดิม
+   * ใช้เมื่อเครื่องพิมพ์เลื่อนดวงแรกเอง (ไฟล์ที่เราสร้างวางตรงกันทุกดวงอยู่แล้ว)
+   * ไม่ใช้ตอนเปิด "เว้นฉลากดวงแรก" เพราะดวงจริงไม่ได้อยู่หน้าแรกแล้ว */
+  body:not(.lead-blank) .labels>.label:first-child{
+    padding-top:calc(2.3mm + var(--dy1,0mm))!important;
+    padding-bottom:calc(2.3mm - var(--dy1,0mm))!important}
   /* หน้าเปล่านำ 1 ใบ สำหรับเครื่องที่เลื่อนดวงแรกเสมอ (เปิด-ปิดได้จากหน้าจอ · ปกติไม่ต้องใช้แล้ว) */
   #leadBlank{display:none}
   body.lead-blank #leadBlank{display:block!important;height:var(--lh);page-break-after:always;break-after:page}
@@ -385,6 +391,16 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
         <input type="checkbox" id="leadBlankChk" onchange="setLeadBlank(this.checked)" style="width:18px;height:18px;margin:0">
         <span>เว้นฉลากดวงแรกไว้ 1 ดวง — เลือกข้อนี้ถ้าเครื่องพิมพ์ทำดวงแรกเสียประจำ (ดวงแรกจะออกมาเปล่า แล้วค่อยเริ่มดวงจริง)</span>
       </label>
+      <!-- ★ ชดเชยระยะดวงแรกของเครื่องพิมพ์
+           ไฟล์ที่ระบบสร้างวางหมึกตรงกันทุกดวงแล้ว (วัดจาก PDF จริง 300dpi ทุกหน้าเท่ากันเป๊ะ)
+           แต่เครื่องพิมพ์ฉลากม้วนมักเลื่อนดวงแรกหลังป้อนกระดาษ จึงให้ร้านหมุนชดเชยเองได้
+           ติดลบ = เลื่อนขึ้น · บวก = เลื่อนลง · ค่าจำไว้ในเครื่อง ไม่ต้องตั้งใหม่ทุกครั้ง -->
+      <label class="mini noprint" style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <span>ชดเชยดวงแรก</span>
+        <input type="number" id="dy1" value="0" step="0.5" min="-4" max="4" oninput="setDy1(this.value)"
+               style="width:76px;padding:4px 6px;background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:7px;font-size:13px">
+        <span>มม. — ถ้าดวงแรกเลื่อนลง ใส่ติดลบ (เช่น −1.5) ดวงอื่นไม่กระทบ</span>
+      </label>
       <div id="printArea"><div id="leadBlank"></div><div class="labels" id="labels"></div></div>
     </div>
 
@@ -416,7 +432,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
 /* ===== ตั้งค่า: ใส่ลิงก์ /exec ของโปรเจกต์ระบบใหม่ ===== */
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
 
-var BUILD='P129-LOTFIX'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
+var BUILD='P130-PREPSTOCK'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
 var TOKEN='', DATA=null, BUSY=false, LAST=null;
 
 /* ---- สถานะ "กำลังทำงาน" ----
@@ -860,6 +876,13 @@ function doReceive(){ if(BUSY)return;
 
 /* เว้นดวงแรก: บางเครื่องพิมพ์ฉลากม้วนต้องเดินกระดาษ 1 ดวงก่อนถึงจะตรงร่อง
  * จำค่าไว้ในเครื่องนี้ เพื่อไม่ต้องมาติ๊กใหม่ทุกครั้ง */
+/* ชดเชยดวงแรก (มม.) — จำไว้ในเครื่องเหมือนขนาดฉลาก */
+function setDy1(v){ var n=Number(v); if(!isFinite(n)) n=0;
+  n=Math.max(-4,Math.min(4,n));
+  document.documentElement.style.setProperty('--dy1', n+'mm');
+  try{ localStorage.setItem('h265_lbl_dy1', String(n)); }catch(e){} }
+function loadDy1(){ var n=0; try{ n=Number(localStorage.getItem('h265_lbl_dy1'))||0; }catch(e){}
+  var el=document.getElementById('dy1'); if(el) el.value=n; setDy1(n); }
 function setLeadBlank(on){ document.body.classList.toggle('lead-blank',!!on);
   try{ localStorage.setItem('h265_leadBlank', on?'1':'0'); }catch(e){} }
 function loadLeadBlank(){ var v='0'; try{ v=localStorage.getItem('h265_leadBlank')||'0'; }catch(e){}
@@ -924,7 +947,7 @@ function drawQRin_(container, codes){ var qrs=container.querySelectorAll('.qr');
 function renderLabels(d){
   document.getElementById('resultCard').classList.remove('hide');
   setTab('label');                       /* ฉลากอยู่ในแท็บของตัวเอง → เด้งไปให้เลย ไม่ต้องหา */
-  loadLabelSize(); loadLeadBlank();
+  loadLabelSize(); loadLeadBlank(); loadDy1();
   document.getElementById('lblCount').innerText=fmt(d.count);
   document.getElementById('batchInfo').innerHTML=(d.reprint?'🔁 พิมพ์ซ้ำ · ':'')+'Batch <b class="mono">'+esc(d.batch_id||'-')+'</b> · '+esc(d.variant_name||'')+(d.reprint?'':(' · ต้นทุน/QR '+fmt(d.cost_per_mad)+' ฿ (ไม่พิมพ์บนฉลาก)'));
   /* เตือนเสียงดังตั้งแต่ก่อนพิมพ์ ดีกว่าให้ไปเจอเองตอนฉลากติดอยู่บนมัดผมแล้ว */
