@@ -111,7 +111,10 @@ td.r,th.r{text-align:right}
 :root{--lw:32mm;--lh:25mm;--cols:3;--qr:18mm}
 .labels{display:grid;grid-template-columns:repeat(var(--cols),var(--lw));gap:2mm;margin-top:12px;justify-content:start}
 .label{width:var(--lw);height:var(--lh);background:#fff;color:#000;border:1px solid #ddd;border-radius:2px;display:flex;flex-direction:column;gap:.4mm;padding:1.3mm;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.label .shop{font-family:'Kanit','Noto Sans Thai','Leelawadee UI','Tahoma',sans-serif;font-weight:600;font-size:calc(var(--line-fs,1.75mm)*.92);letter-spacing:.1px;color:#000;text-align:center;line-height:1.08;white-space:normal;overflow:hidden;text-transform:none;margin:.4mm 0 .2mm}
+/* ชื่อร้านชิดซ้ายระนาบเดียวกับบรรทัดอื่น — ไม่จัดกึ่งกลาง ไม่เว้นวรรคเข้าไป (เจ้าของร้านสั่ง 10 ธ.ค. 2026) */
+.label .shop{font-family:'Kanit','Noto Sans Thai','Leelawadee UI','Tahoma',sans-serif;font-weight:600;font-size:calc(var(--line-fs,1.75mm)*.92);letter-spacing:.1px;color:#000;text-align:left;line-height:1.08;white-space:normal;overflow:hidden;text-transform:none;margin:0}
+/* บรรทัดรหัสรุ่น/ล็อต — เล็กกว่าบรรทัดอื่น ไม่แย่งที่ของข้อมูลที่ลูกค้าต้องอ่าน */
+.label .lotid{font-size:calc(var(--line-fs,1.75mm)*.82);color:#333;white-space:nowrap;overflow:hidden}
 .label .code{font-family:'IBM Plex Mono','Sarabun','Courier New',monospace;font-weight:700;font-size:var(--code-fs,3mm);letter-spacing:.25mm;color:#000;text-align:center;line-height:1.05;border-bottom:.25mm solid #000;padding-bottom:.5mm;white-space:nowrap;overflow:hidden}
 .label .body{display:flex;gap:1.3mm;flex:1;min-height:0;align-items:center}
 .label .qr{width:var(--qr);height:var(--qr);flex:0 0 var(--qr);display:flex;align-items:center;justify-content:center}
@@ -172,15 +175,20 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
   #printArea{position:static!important;left:auto!important;top:auto!important;width:auto!important}
   /* ป้ายละ 1 หน้า · ไม่มีขอบ/เงา · จัดกึ่งกลางสติกเกอร์ */
   .labels{display:block!important;gap:0!important;margin:0!important}
-  /* ★ เว้นขอบนิรภัย 1 มม. รอบดวง — เครื่องพิมพ์ฉลากม้วนมักเลื่อนดวงแรกเล็กน้อยตอนเริ่มงาน
-   *   ถ้าเนื้อหาชิดขอบพอดีเป๊ะ เลื่อนแค่ 1 มม. ก็กิน QR จนสแกนไม่ได้
-   *   เว้นไว้แล้ว QR จะรอดแม้กระดาษเลื่อน และยังอ่านง่ายเท่าเดิม */
-  .label{border:none!important;border-radius:0!important;box-shadow:none!important;
-    width:calc(var(--lw) - 2mm)!important;height:calc(var(--lh) - 2mm)!important;
-    margin:1mm auto!important;page-break-after:always;break-after:page;page-break-inside:avoid;overflow:hidden}
-  /* หน้าเปล่านำ 1 ใบ สำหรับเครื่องที่เลื่อนดวงแรกเสมอ (เปิด-ปิดได้จากหน้าจอ) */
+  /* ★ ทุกดวงต้องวางที่พิกัดเดียวกันเป๊ะ ไม่ว่าจะเป็นดวงแรกหรือดวงที่สิบ
+   * ❗ ของเดิม: กล่องสูง = หน้ากระดาษ − 2mm แล้วเว้น margin 1mm รอบดวง
+   *   ขอบบนของ "ดวงแรก" ถูกนับจริง แต่ของดวงถัด ๆ ไปถูกตัดทิ้งตรงรอยแบ่งหน้าตามกติกาของ CSS
+   *   ดวงแรกจึงวางไม่ตรงกับดวงอื่น ร้านต้องติ๊ก "เว้นฉลากดวงแรก" ทิ้งสติกเกอร์เปล่าทุกครั้ง
+   * แก้: กล่องฉลาก = ขนาดหน้ากระดาษพอดี แล้วเว้นขอบนิรภัยด้วย padding ข้างในแทน
+   *   ไม่มี margin ให้ถูกตัด ทุกหน้าจึงวางเหมือนกันหมด · พื้นที่เนื้อหาเท่าเดิมเป๊ะ
+   * (ขอบนิรภัย 1mm ยังอยู่ — เครื่องพิมพ์ฉลากม้วนเลื่อนกระดาษได้ ถ้าเนื้อหาชิดขอบ QR จะโดนกิน) */
+  .label{border:none!important;border-radius:0!important;box-shadow:none!important;box-sizing:border-box!important;
+    width:var(--lw)!important;height:var(--lh)!important;
+    padding:2.3mm!important;
+    margin:0!important;page-break-after:always;break-after:page;page-break-inside:avoid;overflow:hidden}
+  /* หน้าเปล่านำ 1 ใบ สำหรับเครื่องที่เลื่อนดวงแรกเสมอ (เปิด-ปิดได้จากหน้าจอ · ปกติไม่ต้องใช้แล้ว) */
   #leadBlank{display:none}
-  body.lead-blank #leadBlank{display:block!important;height:calc(var(--lh) - 2mm);page-break-after:always;break-after:page}
+  body.lead-blank #leadBlank{display:block!important;height:var(--lh);page-break-after:always;break-after:page}
   .label:last-child{page-break-after:auto;break-after:auto}
 }
 </style></head>
@@ -292,7 +300,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
             <span>ใช้ราคามาตรฐาน <b id="attachStdTxt">—</b></span></label>
           <label class="popt"><input type="radio" name="attachMode" value="own" onchange="setPriceMode('attach','own',true)">
             <span>ระบุราคาเองเฉพาะล็อตนี้</span></label>
-          <input class="in hide" id="rAttach" type="number" placeholder="ราคาค่าต่อของล็อตนี้ /QR" style="margin:8px 0 0" oninput="stdSizeHint()">
+          <input class="in hide" id="rAttach" type="number" placeholder="ราคาค่าต่อของล็อตนี้ /QR" style="margin:8px 0 0" oninput="stdSizeHint();catHint()">
           <label class="popt hide" id="setStdWrap" style="margin-top:8px">
             <input type="checkbox" id="setStdSize" onchange="stdSizeHint()">
             <span>ตั้งเป็น<b>ราคามาตรฐาน</b>ของความยาวนี้ด้วย</span></label>
@@ -306,8 +314,20 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
           <button type="button" class="bkopt" data-v="1" onclick="setBookable(1)">
             <b>✅ จองออนไลน์ได้</b><span>ผมเกรดมาตรฐานที่สั่งประจำ · ลูกค้าเลือกได้ในแอป</span></button>
           <button type="button" class="bkopt" data-v="0" onclick="setBookable(0)">
-            <b>🏪 ขายหน้าร้านเท่านั้น</b><span>ล็อตพิเศษ/ของหายาก คนละราคา · ไม่โผล่ในระบบจอง</span></button>
+            <b>🏪 ขายหน้าร้านเท่านั้น</b><span>ไม่โผล่ในระบบจอง · เปิดภายหลังได้ที่แท็บล็อต</span></button>
         </div>
+        <!-- วิธีจำหน่าย: ตั้งรายล็อต ไม่ผูกกับเกรด เพราะขึ้นกับของที่รับมาจริง -->
+        <div class="pgrp" id="pgWhole">
+          <div class="plabel">วิธีจำหน่าย</div>
+          <div class="bkopts">
+            <button type="button" class="bkopt on" data-w="0" onclick="setSellWhole(0)">
+              <b>แบ่งขายได้</b><span>ลูกค้าเลือกจำนวนเองได้</span></button>
+            <button type="button" class="bkopt" data-w="1" onclick="setSellWhole(1)">
+              <b>ขายยกชุด</b><span>ลูกค้าต้องจองทั้งล็อต ไม่แบ่งจำหน่าย · หน้าร้านยังแบ่งขายได้ถ้าจำเป็น</span></button>
+          </div>
+        </div>
+        <!-- บอกผลทันทีตั้งแต่ตอนกรอก ว่าล็อตนี้จะไปอยู่หมวดไหนในหน้าจอง และเพราะอะไร -->
+        <div class="mini" id="catHint" style="margin-top:10px"></div>
       </div>
       <div id="priceBlock"></div>
       <button class="btn" id="btnReceive" style="margin-top:12px" onclick="doReceive()">รับเข้า + สร้าง QR</button>
@@ -396,7 +416,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
 /* ===== ตั้งค่า: ใส่ลิงก์ /exec ของโปรเจกต์ระบบใหม่ ===== */
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
 
-var BUILD='P127-DUPBOOK'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
+var BUILD='P128-LOTBOOK'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
 var TOKEN='', DATA=null, BUSY=false, LAST=null;
 
 /* ---- สถานะ "กำลังทำงาน" ----
@@ -574,7 +594,7 @@ function setPriceMode(which, mode, fromUser){ PMODE[which]=mode;
   if(which==='attach'){ var w=document.getElementById('setStdWrap');
     if(w){ w.classList.toggle('hide', mode!=='own');
       if(mode!=='own') document.getElementById('setStdSize').checked=false; } }
-  paintPrices(); }
+  paintPrices(); catHint(); }
 function resetPriceBox(){ PMODE={sell:'std',attach:'std'}; PINFO=null;
   [['sellMode','rSell'],['attachMode','rAttach']].forEach(function(x){
     var r=document.querySelector('input[name="'+x[0]+'"][value="std"]'); if(r) r.checked=true;
@@ -757,10 +777,26 @@ function prev(){ var box=document.getElementById('rPrev');
 
 /* ---- ล็อตนี้ให้จองออนไลน์ได้ไหม (P36-LOTFLAG) · บังคับเลือกก่อนรับเข้า ---- */
 var BOOKABLE=null;   /* ต้องเลือกเอง ไม่มีค่าเริ่มต้น */
+var SELLWHOLE=0;
+function setSellWhole(v){ SELLWHOLE=(v?1:0);
+  [].forEach.call(document.querySelectorAll('#pgWhole .bkopt'),function(b){ b.classList.toggle('on', b.getAttribute('data-w')===String(SELLWHOLE)); });
+  catHint(); }
+/* ★ ล็อตนี้จะไปอยู่หมวดไหนในหน้าจอง — ตัดสินจาก "ราคาของล็อตมาจากไหน" ไม่มีธงให้ใครลืมตั้ง
+ *   ตั้งราคาเฉพาะล็อตไว้ = หมวดผมล็อตพิเศษ (ลูกค้าเลือกล็อตเอง เห็นราคาจริงของล็อตนั้น)
+ *   ใช้ราคามาตรฐาน      = หมวดมาตรฐาน (ระบบหยิบล็อตไหนก็ได้ที่สเปกตรง)
+ * บอกผลให้ร้านเห็นตั้งแต่ตอนกรอก จะได้ไม่เซอร์ไพรส์ทีหลัง และแก้ที่ต้นเหตุ (ราคา) ได้ทันที */
+function catHint(){ var el=document.getElementById('catHint'); if(!el) return;
+  var own=(document.querySelector('input[name=attachMode]:checked')||{}).value==='own';
+  var p=Number((document.getElementById('rAttach')||{}).value)||0;
+  if(!BOOKABLE){ el.innerHTML='<b style="color:var(--muted)">ล็อตนี้ไม่เปิดจองออนไลน์</b> — ขายหน้าร้านเท่านั้น'; return; }
+  if(own && p>0){ el.innerHTML='ล็อตนี้จะอยู่ในหมวด <b style="color:var(--gold-soft)">ผมล็อตพิเศษ</b> เพราะตั้งราคาเฉพาะล็อตไว้ '+fmt(p)+' ฿/QR'+
+      (SELLWHOLE?' · ลูกค้าต้องจองยกชุด':'')+'<br>ลูกค้าจะเลือกล็อตนี้เองในหน้าจอง และเห็นราคานี้'; return; }
+  el.innerHTML='ล็อตนี้จะอยู่ในหมวด <b style="color:var(--gold-soft)">มาตรฐาน</b> เพราะใช้ราคาตามตาราง — ระบบหยิบล็อตไหนก็ได้ที่สเปกตรงให้ลูกค้า'; }
 function setBookable(v){ BOOKABLE=(v?1:0);
   [].forEach.call(document.querySelectorAll('#bkPick .bkopt'),function(b){ b.classList.toggle('on', b.getAttribute('data-v')===String(BOOKABLE)); });
   var hint=document.getElementById('bkHint'); if(hint){ hint.classList.remove('warn');
-    hint.innerText=BOOKABLE?'ล็อตนี้จะเข้าระบบจอง ลูกค้าเลือกได้ในแอป':'ล็อตนี้ขายหน้าร้านเท่านั้น · เปิดให้จองภายหลังได้ที่แท็บล็อต'; } }
+    hint.innerText=BOOKABLE?'ล็อตนี้จะเข้าระบบจอง ลูกค้าเลือกได้ในแอป':'ล็อตนี้ขายหน้าร้านเท่านั้น · เปิดให้จองภายหลังได้ที่แท็บล็อต'; }
+  catHint(); }
 
 function doReceive(){ if(BUSY)return;
   if(BOOKABLE===null){ var hint0=document.getElementById('bkHint');
@@ -768,7 +804,7 @@ function doReceive(){ if(BUSY)return;
     var bp=document.getElementById('bkPick'); if(bp) bp.scrollIntoView({behavior:'smooth',block:'center'});
     toast('เลือกก่อนว่าล็อตนี้ให้จองออนไลน์ได้หรือไม่',1); return; }
   var vSel=document.getElementById('vSel').value;
-  var base={ received_date:document.getElementById('rDate').value, supplier_id:document.getElementById('supSel').value, bookable:(BOOKABLE?'TRUE':'FALSE'),
+  var base={ received_date:document.getElementById('rDate').value, supplier_id:document.getElementById('supSel').value, bookable:(BOOKABLE?'TRUE':'FALSE'), sell_whole:(SELLWHOLE?'TRUE':'FALSE'),
     /* โหมด "ใช้ราคามาตรฐาน" = ส่ง 0 ไป แล้วให้เซิร์ฟเวอร์ไปหยิบราคามาตรฐานเอง
      * ห้ามให้หน้าเว็บก๊อปตัวเลขมาตรฐานมายัดลงล็อต ไม่งั้นราคาจะถูกแช่แข็งไว้ที่ล็อตโดยไม่ตั้งใจ */
     attach_price_per_qr:(PMODE.attach==='own'?(Number(document.getElementById('rAttach').value)||0):0),
@@ -835,9 +871,11 @@ function applyLabelSize(){
   /* ★ ขนาด QR ต้องคิดจากพื้นที่ "ที่เหลือจริง" หลังหักขอบนิรภัย ขอบใน บรรทัดรหัส และชื่อร้าน
    *   สูตรเดิมใช้ h-7 ซึ่งเผื่อไม่พอ เนื้อหาเลยสูงเกินป้ายแล้วโดน overflow:hidden ตัดก้นทิ้ง
    *   ผลคือ QR ขาดส่วนล่าง สแกนไม่ได้ (เห็นชัดที่ดวงแรกสุด) */
-  var PAD=1.3, SAFE=2, GAP=0.4;                      /* ต้องตรงกับ .label{padding} และ margin ตอนพิมพ์ */
+  /* PAD = padding บนจอ · SAFE = ขอบนิรภัยที่บวกเข้าไปใน padding ตอนพิมพ์ (รวมเป็น 2.3mm ต่อด้าน)
+   * ต้องตรงกับ .label{padding} และ @media print .label{padding} ไม่งั้น QR จะถูก overflow ตัดก้น */
+  var PAD=1.3, SAFE=2, GAP=0.4, LOTLN=1;             /* LOTLN = บรรทัดรหัสรุ่น/ล็อตที่เพิ่มเข้ามา */
   var codeFs=Math.max(2.4, Math.round(h*0.125*10)/10), lineFs=Math.max(1.6, Math.round(h*0.072*10)/10);
-  var headH = codeFs*1.25 + lineFs*0.92*1.4 + GAP*2;  /* บรรทัดรหัส + ชื่อร้าน + ช่องไฟ */
+  var headH = codeFs*1.25 + lineFs*0.92*1.4 + GAP*2 + lineFs*0.82*1.2*LOTLN;  /* บรรทัดรหัส + ชื่อร้าน + ช่องไฟ + บรรทัดรุ่น/ล็อต */
   var availH = h - PAD*2 - SAFE - headH;
   var qr=Math.max(8, Math.min(w*0.5, availH));
   var r=document.documentElement.style;
@@ -874,6 +912,10 @@ function mkLabel_(d,code){ var el=document.createElement('div'); el.className='l
      * (15 พ.ย. 2026: ความยาวพิมพ์ผิดเป็น 500นิ้ว ไม่มีใน ServiceSizes ฉลากเลยไม่มีบรรทัดราคาต่อเฉย ๆ) */
     (Number(d.ext_price)>0?('<div class="l">ต่อ <b>'+fmt(d.ext_price)+'</b>฿</div>')
                           :'<div class="l" style="font-weight:700">ต่อ ⚠ ยังไม่ตั้งราคา</div>')+
+    /* รหัสรุ่น/ล็อต บรรทัดเดียว — ตั้งแต่ลูกค้าจองล็อตเจาะจงได้ พนักงานต้องหยิบผมให้ตรงล็อต
+     * ถ้อยคำต้องตรงกับที่โชว์บนการ์ดคิวและใบจองเป๊ะ ๆ จะได้เทียบกับสติกเกอร์ได้ตรงตัว
+     * ⛔ ไม่ใช่ข้อมูลต้นทุน — รหัสล็อตบอกแค่ว่าเป็นมัดจากล็อตไหน */
+    ((d.variant_id||d.batch_id)?('<div class="l lotid">รุ่น : '+esc(d.variant_id||'-')+'&nbsp;&nbsp;ล็อต : '+esc(d.batch_id||'-')+'</div>'):'')+
     '</div></div>'; return el; }
 function drawQRin_(container, codes){ var qrs=container.querySelectorAll('.qr');
   for(var i=0;i<qrs.length;i++){ var code=codes[i], el=qrs[i]; el.innerHTML='';
@@ -990,6 +1032,10 @@ function renderBatches(){ var box=document.getElementById('batchBox'); if(!box||
       '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'+
       (function(){ var on=(x.bookable!==false);
         return '<button type="button" class="bkflag'+(on?' on':'')+'" title="กดเพื่อสลับ เปิด/ปิด การจองออนไลน์ของล็อตนี้" onclick="toggleBatchBookable(\''+esc(x.batch_id)+'\','+(on?0:1)+')">'+(on?'✅ จองได้':'🏪 หน้าร้าน')+'</button>'; })()+
+      /* ล็อตพิเศษ (ตั้งราคาเฉพาะล็อตไว้) = ลูกค้าเลือกล็อตเอง จึงมีเรื่องยกชุด/แบ่งขาย และมีลิงก์ของตัวเอง */
+      (x.special?(function(){ var w=!!x.sell_whole;
+        return '<button type="button" class="bkflag'+(w?' on':'')+'" title="กดเพื่อสลับ ขายยกชุด / แบ่งขายได้" onclick="toggleBatchWhole(\''+esc(x.batch_id)+'\','+(w?0:1)+')">'+(w?'📦 ขายยกชุด':'✂ แบ่งขายได้')+'</button>'; })():'')+
+      ((x.special&&x.bookable!==false)?('<button type="button" class="bkflag" title="คัดลอกลิงก์ล็อตนี้ไปส่งให้ลูกค้าในไลน์" onclick="copyLotLink(\''+esc(x.batch_id)+'\')">🔗 คัดลอกลิงก์</button>'):'')+
       '<button class="breprint" onclick="reprintBatch(\''+esc(x.batch_id)+'\')">🖨️ พิมพ์ซ้ำ</button></div></div>'; };
   /* จัดกลุ่มตามวันที่รับเข้า (ใหม่สุดก่อน) */
   var groups={}, order=[]; show.forEach(function(x){ var d=String(x.received_date).slice(0,10)||'-'; if(!groups[d]){groups[d]=[];order.push(d);} groups[d].push(x); });
@@ -1010,6 +1056,26 @@ function toggleBatchBookable(id,to){
     renderBatches(); if(STOCKDATA) loadStock();
     toast('ล็อต '+id+' · '+(to?'เปิดให้จองออนไลน์แล้ว':'ขายหน้าร้านเท่านั้นแล้ว'));
   }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
+/* ล็อตนี้ขายยกชุดหรือแบ่งขาย — ตั้งรายล็อต ไม่ผูกกับเกรด */
+function toggleBatchWhole(id,to){
+  api('setBatchSellWhole',{batch_id:id,sell_whole:(to?'TRUE':'FALSE')}).then(function(r){
+    if(!r||!r.ok){ toast((r&&r.message)||'เปลี่ยนไม่สำเร็จ',1); return; }
+    (BATCHDATA||[]).forEach(function(x){ if(String(x.batch_id)===String(id)) x.sell_whole=!!to; });
+    renderBatches();
+    toast('ล็อต '+id+' · '+(to?'ขายยกชุด ไม่แบ่งจำหน่าย':'แบ่งขายได้'));
+  }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
+/* ลิงก์ประจำล็อต — ร้านส่งให้ลูกค้าในไลน์ กดแล้วเจอล็อตนี้พร้อมราคา
+ * ลิงก์เลือกล็อตให้ล่วงหน้าเท่านั้น ลูกค้ายังเดินครบทุกขั้นเหมือนจองปกติ (รวมคำถามถอดผม + สลิปมัดจำ) */
+function lotLinkOf(id){ var base=location.href.replace(/[^/]*$/,'')+'booking.html';
+  return base+'?lot='+encodeURIComponent(id); }
+function copyLotLink(id){ var url=lotLinkOf(id);
+  function done(){ toast('คัดลอกลิงก์ล็อต '+id+' แล้ว · วางในไลน์ได้เลย'); }
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done,function(){ fallbackCopy(url,done); }); return; } }catch(e){}
+  fallbackCopy(url,done); }
+function fallbackCopy(txt,cb){ var ta=document.createElement('textarea'); ta.value=txt;
+  ta.style.position='fixed'; ta.style.left='-9999px'; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); cb(); }catch(e){ prompt('คัดลอกลิงก์นี้ไปส่งให้ลูกค้า', txt); }
+  document.body.removeChild(ta); }
 function reprintBarcode(){ var el=document.getElementById('reBarcode'), bc=(el?el.value:'').trim(); if(!bc){ toast('ใส่บาร์โค้ด',1); return; }
   toast('กำลังเตรียมฉลาก '+bc+'…');
   api('reprintLabels',{barcode:bc}).then(function(r){ if(!r||!r.ok){ toast((r&&r.message)||'ไม่พบบาร์โค้ด',1); return; }

@@ -107,6 +107,13 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
  * บรรทัดติดต่อลูกค้ายาวเกินไปเมื่อสะกด "LINE" เต็มคำทุกการ์ด · ไอคอนสั้นกว่าและกวาดตาหาเจอเร็วกว่า
  * เป็นป้ายแชทสีเขียวทั่วไป ไม่ใช่โลโก้ LINE ของจริง (ของจริงเป็นเครื่องหมายการค้า) */
 .lineic{display:inline-block;width:15px;height:15px;border-radius:5px;background:#06C755;position:relative;vertical-align:-3px;margin-right:4px;flex:none}
+/* ป้ายรุ่น/ล็อตบนการ์ดคิว + การ์ดเตือนคิวค้าง (ชุดเดียวกับที่ POS) */
+.lottag{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-right:4px;font-size:11.5px;white-space:nowrap}
+.lottag.bad{border-color:var(--crit);color:var(--crit)}
+.stuckcard{border:1px solid var(--warn);border-radius:12px;background:var(--surface2);padding:11px 13px;margin-bottom:12px}
+.stuckcard .sh{font-size:13.5px;color:var(--warn);font-weight:500}
+.stuckcard .sr{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px;color:var(--muted);line-height:1.6}
+.stuckcard .sr b{color:var(--fg);font-weight:500}
 .lineic::after{content:'';position:absolute;left:3px;top:4px;width:9px;height:5px;border-radius:3px 3px 3px 0;background:#fff}
 /* ===== การ์ดสต็อก ===== */
 .skt{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:11px}
@@ -496,7 +503,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P127-DUPBOOK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P128-LOTBOOK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1280,6 +1287,20 @@ function unitOfTech(tech,qr){ var s=(QUEUE&&QUEUE.upcoming||[]).filter(function(
  * ตอนนี้เซิร์ฟเวอร์ส่ง `spec` มาให้ (bkSpec_ นิยามเดียว) หน้านี้แค่วาด ห้ามประกอบเองอีก */
 /* ป้ายไลน์บนการ์ดคิว — นิยามเดียวต่อหน้า · ตัดคำว่า "LINE" ออก เหลือไอคอน + ไอดี */
 function lineTag(id){ id=String(id||'').trim(); return id?('<span class="lineic" title="LINE"></span>'+esc(id)):''; }
+/* ป้ายรุ่น/ล็อตบนการ์ดคิว — ถ้อยคำตรงกับที่พิมพ์บนฉลาก QR และตรงกับการ์ดคิวที่ POS
+ * เซิร์ฟเวอร์ประกอบให้ที่เดียว (bkLots_) หน้านี้แค่วาด · คิวเกรดมาตรฐานไม่มีป้ายนี้ */
+function lotTags(b){ var ls=(b&&b.lots)||[]; if(!ls.length) return '';
+  return '<div class="bd">'+ls.map(function(l){
+    return '<span class="lottag'+(l.bad?' bad':'')+'">'+esc(l.text||'')+'</span>'; }).join(' ')+'</div>'; }
+/* การ์ดเตือนคิวเลยวันแล้วยังกันผมไว้ — ชุดเดียวกับที่ POS · จัดการจริงที่ POS ที่เดียวตามกติกาเดิม */
+function stuckCard(st){ if(!st||!Number(st.count)) return '';
+  var rows=(st.rows||[]).map(function(b){
+    return '<div class="sr"><b>'+esc(b.booking_id)+'</b> · '+esc(b.date||'')+' '+esc(b.start||'')+' น. · '+esc(b.name||'')+
+      '<br>กันไว้ '+esc(b.qty_label||'')+(b.spec?(' · '+esc(b.spec)):'')+
+      ((b.lots&&b.lots.length)?('<br>'+b.lots.map(function(l){return esc(l.text||'');}).join(' · ')):'')+'</div>'; }).join('');
+  return '<div class="stuckcard"><div class="sh">⏰ คิวเลยวันแล้วยังไม่ปิด '+fmt(st.count)+' ใบ</div>'+
+    '<div class="bd" style="margin-top:3px">คิวเหล่านี้ยังกันผมไว้ ลูกค้ารายอื่นจองไม่ได้ · รวม '+fmt(st.qty_mad)+' ชุด · ปิดคิวที่หน้า POS แท็บ “คิว”</div>'+
+    rows+'</div>'; }
 function qBk(b){
   var txt=String(b.spec||b.detail||'');
   var spec=txt?('<b>'+esc(txt+(b.is_byob?' · นำผมมาเอง':''))+'</b>')
@@ -1288,6 +1309,7 @@ function qBk(b){
     '<div class="info"><b>'+esc(b.name||'ลูกค้า')+'</b>'+statusBadge(b.status)+'<span class="badge tech">✂ '+esc(b.tech_name||'—')+'</span>'+
     '<div class="bd">'+spec+'</div>'+
     '<div class="bd">📞 '+esc(b.phone||'-')+(b.line_id?(' · '+lineTag(b.line_id)):'')+' · มัดจำ '+fmt(b.deposit)+' ฿ · ยอด '+fmt(b.suggest_total)+' ฿</div>'+
+    lotTags(b)+
     (Number(b.dup_same_day)>1?('<div class="bd" style="color:var(--crit)">⚠ เบอร์นี้มี '+Number(b.dup_same_day)+' คิวในวันเดียวกัน</div>'):'')+
     (b.customer_note?('<div class="bd" style="color:var(--gold-soft)">📝 '+esc(b.customer_note)+'</div>'):'')+
     (Number(b.reschedule_count)>0?('<div class="bd" style="color:var(--warn)">🔁 เลื่อนมาแล้ว '+Number(b.reschedule_count)+' ครั้ง</div>'):'')+
@@ -1409,7 +1431,7 @@ function renderQueue(){ var d=QUEUE; if(!d){document.getElementById('queueBody')
   var map={}; up.forEach(function(b){ (map[b.date]=map[b.date]||[]).push(b); });
   var days=Object.keys(map).sort();
   if(!QSELDAY||days.indexOf(QSELDAY)<0) QSELDAY=days.indexOf(today)>=0?today:(days[0]||'');
-  var h='';
+  var h=stuckCard(d.stuck);   /* คิวค้างกันผมไว้ — ขึ้นบนสุด โผล่เฉพาะวันที่มีจริง */
   /* KPI */
   var depToday=d.depositToday||0;
   h+='<div class="kpis" style="margin-bottom:12px">'+

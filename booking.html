@@ -215,6 +215,28 @@
   .bstep button:active{background:var(--elev)}
   .bstep .val{min-width:120px;text-align:center;font-size:17px;color:var(--fg)}
   .bstep .val span{font-weight:500;color:var(--gold-soft)}
+  /* หมวดผม: มาตรฐาน / ล็อตพิเศษ — การ์ดสองใบ ขนาดเท่ากัน */
+  .trackpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .trackpick .tk{border:1px solid var(--line-soft);border-radius:12px;background:var(--panel);padding:10px 12px;cursor:pointer}
+  .trackpick .tk.sel{border-color:var(--gold);background:var(--elev)}
+  .trackpick .tk .t{font-size:14px;color:var(--fg)}
+  .trackpick .tk .s{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+  /* การ์ดล็อต — กระชับ 2 บรรทัด ปุ่ม +/- อยู่ท้ายการ์ด เรียงตรงกันทุกใบ */
+  .lotcard{border:1px solid var(--line-soft);border-radius:12px;background:var(--panel);padding:10px 12px;margin-bottom:8px;cursor:pointer}
+  .lotcard.sel{border-color:var(--gold);background:var(--elev)}
+  .lothd{display:flex;align-items:baseline;gap:6px}
+  .lothd .p{font-size:16px;font-weight:500;color:var(--gold-soft)}
+  .lothd .u{font-size:12px;color:var(--muted)}
+  .lothd .r{margin-left:auto;font-size:12px;color:var(--muted)}
+  .lothd .wtag{margin-left:auto;font-size:11px;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:2px 8px}
+  .lotq{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .lotq button{width:40px;height:36px;background:var(--panel-2);color:var(--gold-soft);font-size:22px;border:1px solid var(--line-soft);border-radius:9px;cursor:pointer;line-height:1}
+  .lotq button[disabled]{opacity:.3;cursor:default}
+  .lotq .n{flex:1;text-align:center;font-size:14px;color:var(--fg)}
+  .lotq .amt{width:76px;text-align:right;font-size:15px;color:var(--gold-soft)}
+  .lotnote{font-size:11.5px;color:var(--warn);margin-top:6px}
+  .lotsum{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line-soft);margin-top:10px;padding-top:10px;font-size:13px;color:var(--muted)}
+  .lotsum b{font-size:17px;color:var(--gold-soft);font-weight:500}
 
   .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(19,18,16,.92);backdrop-filter:blur(12px);
     border-top:1px solid var(--line-soft);padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));z-index:50}
@@ -465,7 +487,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P127-DUPBOOK';
+var BUILD='P128-LOTBOOK';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -527,7 +549,7 @@ function applyLineProfile(p){ var ln=document.getElementById('cLine'); if(ln&&!l
 
 /* ================= STATE ================= */
 var CAT=null;
-var STATE={ serviceId:'', technique:'', mode:'new', grade:'', texture:'', color:'', size:'', bundle:1, variantId:'', removalId:'', techId:'any', techName:'', date:'', startTime:'', endTime:'', addon:{on:false,technique:'',grade:'',texture:'',color:'',size:'',variantId:'',qty:1}, rmAddon:{on:false,removalId:''} };
+var STATE={ serviceId:'', technique:'', mode:'new', track:'std', lotQty:{}, grade:'', texture:'', color:'', size:'', bundle:1, variantId:'', removalId:'', techId:'any', techName:'', date:'', startTime:'', endTime:'', addon:{on:false,technique:'',grade:'',texture:'',color:'',size:'',variantId:'',qty:1}, rmAddon:{on:false,removalId:''} };
 var STEP=1, MAXSTEP=4, LASTAVAIL=null, EST=null, calY, calM, TODAY='', MONTHAVAIL=null;
 var STEP_NAMES=['เลือกบริการ','เลือกผม','ช่าง · วัน · เวลา','สรุป & ชำระมัดจำ'];
 /* 4 รูปแบบบริการมาตรฐาน (fix ในโค้ด เพราะผูกกับวิธีคิดเงิน) · ราคาอยู่ในชีตตามตารางที่ให้ไว้
@@ -604,10 +626,29 @@ function onCat(res){ try{
     buildTechniques(); buildModes(); buildStaff(); syncModeUI();
     document.getElementById('navBar').style.display='block';
     renderStep();
+    openLotLink();     /* ลิงก์ล็อตที่ร้านส่งให้ทางไลน์ (?lot=B00042) */
     /* เปิดหน้ามาแล้วเคยจองไว้ภายใน 24 ชม. → บอกเลยว่ามีคิวอยู่ ไม่ต้องจองซ้ำ (8 ธ.ค. 2026) */
     var prevBk=lastGet();
     if(prevBk&&prevBk.booking_id) showHaveQueue({date:prevBk.date,start:prevBk.start,booking_id:prevBk.booking_id,mine:!!prevBk.pass});
   }catch(e){ showFatal('เกิดข้อผิดพลาด:<br><small style="color:var(--faint)">'+(e&&e.message?e.message:e)+'</small>'); } }
+
+/* ลิงก์ประจำล็อต — ร้านคัดลอกจากหน้ารับสินค้าแล้วส่งให้ลูกค้าในไลน์
+ * ⛔ ลิงก์ทำหน้าที่ "เลือกล็อตให้ล่วงหน้า" เท่านั้น ลูกค้ายังเดินครบทุกขั้นเหมือนจองปกติ
+ *   รวมคำถามบังคับเรื่องถอดผมเก่า เลือกวันเวลา และแนบสลิปมัดจำ — ไม่มีทางลัดข้ามขั้นไหนทั้งสิ้น
+ * ล็อตที่ถูกจอง/ขายไปแล้วต้องไม่เป็นหน้าว่าง ต้องบอกให้รู้แล้วพาไปเลือกล็อตอื่นต่อ */
+function openLotLink(){ var m=String(location.search||'').match(/[?&]lot=([A-Za-z0-9_-]+)/); if(!m) return;
+  var bid=m[1], all=(CAT.lots||[]).filter(function(l){ return String(l.batch_id)===bid; })[0];
+  if(!all){ showMsg('ผมล็อตนี้มีผู้จองไปแล้ว หรือร้านปิดการจองล็อตนี้ไปแล้วค่ะ\n\nเลือกผมล็อตอื่นที่ยังว่างอยู่ได้เลยนะคะ','ผมล็อตนี้ไม่ว่างแล้ว'); return; }
+  var sv=(CAT.services||[]).filter(function(x){ return String(x.acct_name).trim()===String(all.hair_type).trim(); })[0];
+  if(!sv){ showMsg('ผมล็อตนี้ยังไม่พร้อมให้จองค่ะ','ผมล็อตนี้ไม่ว่าง'); return; }
+  STATE.serviceId=sv.service_id; STATE.technique=sv.acct_name; STATE.mode='new';
+  resetHair(); STATE.track='lot';
+  STATE.grade=String(all.grade||''); STATE.texture=String(all.texture||'');
+  STATE.color=String(all.color||''); STATE.size=digits(all.length_in);
+  if(bkStock(all)>0) STATE.lotQty[bid]=all.sell_whole?bkStock(all):1;
+  buildTechniques(); buildModes(); syncModeUI();
+  STEP=2; renderStep();
+  if(bkStock(all)<=0) showMsg('ผมล็อตนี้ถูกจองไปหมดแล้วค่ะ\n\nเลือกล็อตอื่นที่ยังว่างได้เลยนะคะ','ผมล็อตนี้ไม่ว่างแล้ว'); }
 
 /* ================= STEP 1 builders ================= */
 function buildTechniques(){ var box=document.getElementById('techList'); box.innerHTML='';
@@ -632,7 +673,7 @@ function setMode(m){ STATE.mode=m; resetHair();
   syncModeUI(); refreshNav(); }
 /* ซ่อนส่วนเลือกเทคนิคเมื่อเป็นงานถอดอย่างเดียว (ไม่ต้องใช้เทคนิค) */
 function syncModeUI(){ var ts=document.getElementById('techSection'); if(ts)ts.style.display=isRemoval()?'none':'block'; }
-function resetHair(){ STATE.grade=''; STATE.texture=''; STATE.color=''; STATE.size=''; STATE.variantId=''; STATE.bundle=(STATE.mode==='move'||STATE.mode==='removal')?1:1; STATE.removalId=''; resetAddon(); resetRmAddon(); }
+function resetHair(){ STATE.track='std'; STATE.lotQty={}; STATE.grade=''; STATE.texture=''; STATE.color=''; STATE.size=''; STATE.variantId=''; STATE.bundle=(STATE.mode==='move'||STATE.mode==='removal')?1:1; STATE.removalId=''; resetAddon(); resetRmAddon(); }
 function resetAddon(){ STATE.addon={on:false,technique:'',grade:'',texture:'',color:'',size:'',variantId:'',qty:1}; }
 function resetRmAddon(){ STATE.rmAddon={answered:false,on:false,removalId:''}; }
 
@@ -655,12 +696,25 @@ function buildStaff(){ var box=document.getElementById('techStaffList'); box.inn
 function variantsForTech(){ return (CAT.variants||[]).filter(function(v){ return String(v.hair_type).trim()===String(STATE.technique).trim(); }); }
 /* สต๊อกที่ "จองออนไลน์ได้" — นับเฉพาะล็อตที่ร้านเปิดให้จอง และหักคิวที่กันไว้แล้ว
  * ผมล็อตพิเศษ/ของหายากจะไม่โผล่ในระบบจอง ต้องมาเลือกที่หน้าร้าน */
-function bkStock(v){ return Number(v && (v.bookable!=null ? v.bookable : v.available)) || 0; }
+function bkStock(v){ if(v && v.free!=null) return Number(v.free)||0;   /* ล็อตพิเศษ: ว่างจริงของล็อตนั้น */
+  return Number(v && (v.bookable!=null ? v.bookable : v.available)) || 0; }
 function variantsAvail(){ return variantsForTech().filter(function(v){ return bkStock(v)>0; }); }
+/* ===== ผมล็อตพิเศษ — ของที่ "ราคาอยู่ที่ล็อต ไม่ได้อยู่ที่สเปก" =====
+ * เกรดอย่าง 5A / ตัดสด พรีเมี่ยม / มือสอง ไม่มีราคามาตรฐาน ร้านตั้งราคาเป็นรายล็อต
+ * ลูกค้าจึงต้องเลือก "ล็อต" เอง ไม่ใช่เลือกแค่สเปกแล้วให้ระบบหยิบล็อตให้
+ * ขั้นตอนการเลือกเหมือนหมวดมาตรฐานทุกประการ (เกรด → ลักษณะ → สี → ขนาด) ต่างกันแค่ปลายทาง
+ * เซิร์ฟเวอร์ส่งมาใน CAT.lots (bookableLots_) — ตัวเลข free คือจำนวนที่กดจองผ่านได้จริง */
+function lotsForTech(){ return (CAT.lots||[]).filter(function(l){ return String(l.hair_type).trim()===String(STATE.technique).trim(); }); }
+function lotsAvail(){ return lotsForTech().filter(function(l){ return bkStock(l)>0; }); }
+function hasLotTrack(){ return isNew() && lotsAvail().length>0; }
+function isLotTrack(){ return isNew() && STATE.track==='lot'; }
+/* แหล่งข้อมูลของตัวเลือกแต่ละขั้น — สลับตามหมวดที่ลูกค้าเลือก ใช้ตัวกรองชุดเดียวกันทั้งสองหมวด */
+function srcAll(){ return isLotTrack()?lotsForTech():variantsForTech(); }
+function srcAvail(){ return isLotTrack()?lotsAvail():variantsAvail(); }
 var DIMS=[ {k:'grade',f:'grade',label:'เกรดผม',en:'Hair grade'}, {k:'texture',f:'texture',label:'ลักษณะผม',en:'Texture'},
            {k:'color',f:'color',label:'สีผม',en:'Color'}, {k:'size',f:'length_in',label:'ขนาดผม',en:'Length'} ];
 function fieldEq(d,vVal,sVal){ if(d.k==='size')return digits(vVal)===digits(sVal); return String(vVal||'').trim()===String(sVal||'').trim(); }
-function distinctVals(dimField){ var seen={}, out=[]; variantsForTech().forEach(function(v){ var x=String(v[dimField]||'').trim(); if(x&&!seen[x]){seen[x]=1;out.push(x);} });
+function distinctVals(dimField){ var seen={}, out=[]; srcAll().forEach(function(v){ var x=String(v[dimField]||'').trim(); if(x&&!seen[x]){seen[x]=1;out.push(x);} });
   /* สีเรียงตามคอลัมน์ order ในชีต Colors (ร้านจัดลำดับเอง: ดำ → น้ำตาล → บลอนด์ → …)
    * เดิมเรียงตามลำดับที่ผมถูกรับเข้าร้าน ซึ่งไม่มีความหมายกับลูกค้า */
   if(dimField==='color') out.sort(function(a,b){ return colorRank(a)-colorRank(b); });
@@ -674,27 +728,64 @@ function isDarkHex(css){ var m=String(css).match(/#([0-9a-fA-F]{6})/); if(!m) re
 /* ค่าของแต่ละมิติ · ขนาด = รวมทุกขนาดที่ร้านมี (ServiceSizes) + ที่มีในรุ่นจริง → โชว์ครบ ของหมดทำจาง */
 function dimVals(d){ if(d.k!=='size') return distinctVals(d.f);
   var seen={}, out=[];
-  variantsForTech().forEach(function(v){ var x=digits(v.length_in); if(x&&!seen[x]){seen[x]=1;out.push(x);} });
-  sizesForTech().forEach(function(z){ var x=digits(z.size); if(x&&!seen[x]){seen[x]=1;out.push(x);} });
+  srcAll().forEach(function(v){ var x=digits(v.length_in); if(x&&!seen[x]){seen[x]=1;out.push(x);} });
+  /* หมวดล็อตพิเศษโชว์เฉพาะขนาดที่มีของจริง — ไม่เอาขนาดจากตารางราคามาตรฐานมาปน */
+  if(!isLotTrack()) sizesForTech().forEach(function(z){ var x=digits(z.size); if(x&&!seen[x]){seen[x]=1;out.push(x);} });
   out.sort(function(a,b){ return (parseInt(a,10)||0)-(parseInt(b,10)||0); });
   return out; }
 function activeDims(){ return DIMS.filter(function(d){ return dimVals(d).length>0; }); }
 function stKey(k){ return STATE[k]; }
 function matchExcept(v,exceptK){ for(var i=0;i<DIMS.length;i++){ var d=DIMS[i]; if(d.k===exceptK)continue; var sv=stKey(d.k); if(sv&&!fieldEq(d,v[d.f],sv))return false; } return true; }
 /* มีของให้เลือกมั้ย (เช็กกับสต็อกจริง) → ใช้ทำจางตัวที่หมด */
-function optAvail(dim,val){ return variantsAvail().some(function(v){ return matchExcept(v,dim.k) && fieldEq(dim,v[dim.f],val); }); }
-function matchedVariants(){ return variantsForTech().filter(function(v){ for(var i=0;i<DIMS.length;i++){ var d=DIMS[i]; var sv=stKey(d.k); if(sv&&!fieldEq(d,v[d.f],sv))return false; } return true; }); }
+function optAvail(dim,val){ return srcAvail().some(function(v){ return matchExcept(v,dim.k) && fieldEq(dim,v[dim.f],val); }); }
+function matchedVariants(){ return srcAll().filter(function(v){ for(var i=0;i<DIMS.length;i++){ var d=DIMS[i]; var sv=stKey(d.k); if(sv&&!fieldEq(d,v[d.f],sv))return false; } return true; }); }
 function matchedAvail(){ return matchedVariants().filter(function(v){ return bkStock(v)>0; }); }
+/* ล็อตที่ตรงกับที่เลือกไว้ครบทุกขั้น — เรียงราคาถูกก่อน ให้ลูกค้าเทียบง่าย */
+function matchedLots(){ if(!isLotTrack()) return [];
+  var dims=activeDims(); if(!dims.every(function(d){return !!stKey(d.k);})) return [];
+  return matchedAvail().slice().sort(function(a,b){ return lotAmt(a,1)-lotAmt(b,1); }); }
 /* ❗ 29 พ.ย. 2026: เดิมหน้าจอ "รวมสต็อกทุกรุ่นที่สเปกตรงกัน" แล้วเอาไปโชว์ว่าคงเหลือเท่าไร
  *   แต่ 1 คิวจองลงได้รุ่นเดียว (คอลัมน์ variant_id มีช่องเดียว) ตัวเลขบนจอจึงมากกว่าที่จองได้จริง
  *   เช่นสเปกเดียวกันแตกเป็น 2 แถวในชีต (พิมพ์สีเกินมา 1 เคาะ) รุ่นละ 2 ชุด → จอโชว์ 4 แต่จองได้ 2
  *   ตอนนี้ยึด "รุ่นที่ว่างมากสุด" ตัวเดียว = ตัวเลขบนจอ = จำนวนที่กดจองผ่านได้จริง */
 function bestMatched(){ return matchedAvail().slice().sort(function(a,b){ return bkStock(b)-bkStock(a); })[0]||null; }
 function resolveVariant(){ var dims=activeDims(), allSel=dims.every(function(d){return !!stKey(d.k);});
+  /* หมวดล็อตพิเศษไม่ผูกกับ variant เดียว — ลูกค้าเลือกล็อตเอง (ได้มากกว่า 1 ล็อต) */
+  if(isLotTrack()){ STATE.variantId=''; lotPrune(); STATE.bundle=Math.max(1,lotTotalQty());
+    return matchedLots().reduce(function(a,l){ return a+bkStock(l); },0); }
   var best=bestMatched();
   if(allSel && best){ STATE.variantId=String(best.variant_id); return bkStock(best); }
   STATE.variantId=''; return 0; }
-function stockOfSelection(){ var best=bestMatched(); return best?bkStock(best):0; }
+function stockOfSelection(){ if(isLotTrack()) return matchedLots().reduce(function(a,l){ return a+bkStock(l); },0);
+  var best=bestMatched(); return best?bkStock(best):0; }
+
+/* ---- จำนวนที่เลือกไว้รายล็อต (STATE.lotQty: รหัสล็อต → จำนวน QR) ----
+ * เก็บเป็น "ตัวเลือก" ไม่ใช่ "ผลลัพธ์" — ราคาคิดใหม่ทุกครั้งที่วาดจอ ไม่แช่ยอดไว้ */
+function lotOf(bid){ return lotsForTech().filter(function(l){ return String(l.batch_id)===String(bid); })[0]||null; }
+function lotQtyOf(bid){ return Math.max(0, Math.round(Number(STATE.lotQty[String(bid)])||0)); }
+function lotTotalQty(){ var n=0; Object.keys(STATE.lotQty||{}).forEach(function(k){ n+=lotQtyOf(k); }); return n; }
+/* ยอดเงินของล็อต = ตัวเลขที่เซิร์ฟเวอร์คิดมาให้แล้ว (l.amounts[q]) หน้าเว็บไม่คูณราคาเอง */
+function lotAmt(l,q){ var a=(l&&l.amounts)||[]; q=Math.max(0,Math.round(q||0));
+  return Number(a[q]!=null?a[q]:(a.length?a[a.length-1]:0))||0; }
+function lotSelTotal(){ var tt=0; lotsForTech().forEach(function(l){ var q=lotQtyOf(l.batch_id); if(q>0) tt+=lotAmt(l,q); }); return tt; }
+/* ล็อตที่หลุดจากตัวกรอง/ของหมดไปแล้ว ต้องถูกตัดออกจากที่เลือกไว้ ไม่ปล่อยให้ค้างเงียบ ๆ */
+function lotPrune(){ var ok={}; matchedLots().forEach(function(l){ ok[String(l.batch_id)]=l; });
+  Object.keys(STATE.lotQty||{}).forEach(function(k){ var l=ok[k];
+    if(!l){ delete STATE.lotQty[k]; return; }
+    var q=lotQtyOf(k);
+    if(l.sell_whole) q=bkStock(l);                       /* ขายยกชุด = ต้องเอาทั้งล็อตที่เหลือ */
+    if(q>bkStock(l)) q=bkStock(l);
+    if(q<=0) delete STATE.lotQty[k]; else STATE.lotQty[k]=q; }); }
+function lotStep(bid,d){ var l=lotOf(bid); if(!l) return;
+  var cur=lotQtyOf(bid);
+  if(l.sell_whole){ STATE.lotQty[String(bid)]=cur>0?0:bkStock(l); }      /* กดการ์ดยกชุด = เลือก/ยกเลิกทั้งชุด */
+  else { var q=Math.max(0,Math.min(bkStock(l),cur+d)); if(q>0) STATE.lotQty[String(bid)]=q; else delete STATE.lotQty[String(bid)]; }
+  afterLot(); }
+function lotToggle(bid){ var l=lotOf(bid); if(!l) return;
+  if(lotQtyOf(bid)>0){ delete STATE.lotQty[String(bid)]; }
+  else { STATE.lotQty[String(bid)] = l.sell_whole?bkStock(l):1; }
+  afterLot(); }
+function afterLot(){ lotPrune(); STATE.bundle=Math.max(1,lotTotalQty()); renderLots(); updatePriceHint(); refreshNav(); }
 
 /* ---- ซื้อผมที่ร้านเพิ่ม (addon) · byob/move ใช้เทคนิคเดียวกับงานหลัก · removal เลือกเทคนิคเอง · สต็อกแยกจากตัวหลัก ---- */
 function aTech(){ return isRemoval()?String(STATE.addon.technique||''):STATE.technique; }
@@ -853,11 +944,52 @@ function renderStep2(){ var title=document.getElementById('s2title'), body=docum
     body.innerHTML=h; syncBundle(); wireAddon(); wireRmAddon(); updatePriceHint(); return; }
   /* new */
   title.innerText='เลือกผม (จากสต็อกร้าน)';
-  if(!variantsForTech().length){ body.innerHTML='<div class="warnbox" style="display:block">ขออภัย ยังไม่มีข้อมูลผม '+esc(STATE.technique)+' ในระบบ<br>กรุณาเลือก "นำผมมาเอง" หรือเทคนิคอื่น</div>'; return; }
-  var html=(variantsAvail().length===0)?('<div class="warnbox" style="display:block;margin-bottom:12px">ผม '+esc(STATE.technique)+' หมดสต็อกชั่วคราว (แบบที่มีจะกดเลือกได้ · แบบที่หมดจะจางไว้)<br>เลือก "นำผมมาเอง" หรือเทคนิคอื่นได้</div>'):'';
+  if(!variantsForTech().length && !hasLotTrack()){ body.innerHTML='<div class="warnbox" style="display:block">ขออภัย ยังไม่มีข้อมูลผม '+esc(STATE.technique)+' ในระบบ<br>กรุณาเลือก "นำผมมาเอง" หรือเทคนิคอื่น</div>'; return; }
+  var html=trackPicker();
+  html+=(srcAvail().length===0)?('<div class="warnbox" style="display:block;margin-bottom:12px">ผม '+esc(STATE.technique)+' หมดสต็อกชั่วคราว (แบบที่มีจะกดเลือกได้ · แบบที่หมดจะจางไว้)<br>เลือก "นำผมมาเอง" หรือเทคนิคอื่นได้</div>'):'';
   activeDims().forEach(function(d){ html+='<span class="lbl">'+lbl('label',d.k,d.label,d.en)+'</span>'+(d.k==='color'?('<div class="swatches" id="dim_'+d.k+'"></div>'):('<div class="chips" id="dim_'+d.k+'"></div>')); });
-  html+=bundleBlock(); html+=rmAddonSection(); html+=priceHintBox();
-  body.innerHTML=html; renderDims(); syncBundle(); wireRmAddon(); }
+  html+=(isLotTrack()?lotBlock():bundleBlock()); html+=rmAddonSection(); html+=priceHintBox();
+  body.innerHTML=html; renderDims(); if(isLotTrack())renderLots(); else syncBundle(); wireRmAddon(); }
+
+/* หมวดผม — โผล่เฉพาะตอนที่ร้านมีผมล็อตพิเศษเปิดจองอยู่จริง ไม่งั้นไม่ต้องมีให้ลูกค้าสับสน */
+function trackPicker(){ if(!hasLotTrack()) return '';
+  var lots=lotsAvail(), lo=null, hi=null;
+  lots.forEach(function(l){ var p=lotAmt(l,1); if(lo===null||p<lo)lo=p; if(hi===null||p>hi)hi=p; });
+  var rng=(lo===null)?'':('฿'+fmt(lo)+(hi>lo?('–฿'+fmt(hi)):'')+' / '+qtyUnit(svc(),1));   /* ช่วงราคาที่มี ไม่ได้คูณอะไร */
+  return '<span class="lbl">'+lbl('label','track','ประเภทผม','Hair type')+'</span>'+
+    '<div class="trackpick">'+
+      '<div class="tk'+(isLotTrack()?'':' sel')+'" onclick="pickTrack(\'std\')">'+
+        '<div class="t">ผมมาตรฐานของร้าน</div><div class="s">ราคาตามตาราง เลือกความยาวและสีได้อิสระ</div></div>'+
+      '<div class="tk'+(isLotTrack()?' sel':'')+'" onclick="pickTrack(\'lot\')">'+
+        '<div class="t">ผมล็อตพิเศษ</div><div class="s">มีจำกัด '+lots.length+' ล็อต'+(rng?('<br>'+esc(rng)):'')+'</div></div>'+
+    '</div>'; }
+function pickTrack(t){ if(STATE.track===t) return;
+  STATE.track=t; STATE.lotQty={}; STATE.grade=''; STATE.texture=''; STATE.color=''; STATE.size=''; STATE.variantId=''; STATE.bundle=1;
+  renderStep2(); updatePriceHint(); refreshNav(); }
+
+function lotBlock(){ return '<span class="lbl">'+lbl('label','lot','เลือกล็อต','Choose a lot')+' <span class="en">(เลือกได้มากกว่า 1)</span></span>'+
+  '<div id="lotBox"></div>'; }
+/* การ์ดล็อต: บรรทัดบน = ราคาต่อหน่วย + คงเหลือ/ป้ายยกชุด · บรรทัดล่าง = ปุ่ม +/- และราคารวมของล็อตนั้น
+ * หน่วยนับทุกจุดเดินผ่าน qtyUnit ตัวเดียวกับทั้งหน้า (ขนนก=ช่อ · นาโนริง=กรัม) ห้ามฝังคำว่า "ช่อ" ไว้ */
+function renderLots(){ var box=document.getElementById('lotBox'); if(!box) return; var s=svc();
+  var ls=matchedLots();
+  if(!ls.length){ box.innerHTML='<div class="mini" style="color:var(--muted)">เลือกเกรด ลักษณะ สี และขนาดให้ครบก่อน แล้วล็อตที่จองได้จะขึ้นตรงนี้</div>'; return; }
+  var h='';
+  ls.forEach(function(l){ var q=lotQtyOf(l.batch_id), sel=q>0, mx=bkStock(l);
+    h+='<div class="lotcard'+(sel?' sel':'')+'" onclick="lotToggle(\''+esc(l.batch_id)+'\')">'+
+       '<div class="lothd"><span class="p">฿'+fmt(lotAmt(l,1))+'</span><span class="u">/ '+esc(qtyUnit(s,1))+'</span>'+
+         (l.sell_whole?'<span class="wtag">ยกชุด</span>':('<span class="r">เหลือ '+esc(qtyUnit(s,mx))+'</span>'))+'</div>'+
+       '<div class="lotq" onclick="event.stopPropagation()">'+
+         '<button type="button" onclick="lotStep(\''+esc(l.batch_id)+'\',-1)"'+((l.sell_whole||q<=0)?' disabled':'')+'>−</button>'+
+         '<span class="n">'+esc(qtyUnit(s,q))+'</span>'+
+         '<button type="button" onclick="lotStep(\''+esc(l.batch_id)+'\',1)"'+((l.sell_whole&&q>0)||(!l.sell_whole&&q>=mx)?' disabled':'')+'>+</button>'+
+         '<span class="amt">'+(q>0?('฿'+fmt(lotAmt(l,q))):'—')+'</span>'+
+       '</div>'+
+       (l.sell_whole?('<div class="lotnote">ล็อตนี้ขายยกชุด '+esc(qtyUnit(s,mx))+' ไม่แบ่งจำหน่าย</div>'):'')+
+     '</div>'; });
+  var tq=lotTotalQty(), tt=lotSelTotal();
+  h+='<div class="lotsum"><span>รวม '+esc(qtyUnit(s,tq))+'</span><b>฿'+fmt(tt)+'</b></div>';
+  box.innerHTML=h; }
 
 function renderDims(){ activeDims().forEach(function(d){ var box=document.getElementById('dim_'+d.k); if(!box)return; box.innerHTML='';
     var vals=dimVals(d);
@@ -975,7 +1107,14 @@ function computeEst(){ var s=svc(); EST=null; if(!_estFixing) _durReloaded=false
     var dFirst=Math.round(Number(s.move_dur_first)||0), dAdd=Math.round(Number(s.move_dur_per_qr)||pm);
     EST={total:t2,deposit:depositOf(t2),base:t2,durationMin:dFirst+dAdd*(qty-1),label:'ขยับปม '+s.acct_name+' · '+qtyUnit(s,qty)}; applyAddons(); return; }
   if(isByob()){ var t3=Math.round((s.byob_base||0)+(s.byob_per_bundle||0)*qty); EST={total:t3,deposit:depositOf(t3),base:t3,durationMin:Math.round(pm*qty),label:s.acct_name+' (นำผมมาเอง) · '+qtyUnit(s,qty)}; applyAddons(); return; }
-  /* new */ if(!STATE.variantId)return;
+  /* new + ล็อตพิเศษ: ราคารวม = ผลรวมของ (จำนวน × ราคาต่อ QR ของล็อตนั้น)
+   * เซิร์ฟเวอร์คิดซ้ำให้อีกรอบตอนยืนยัน (confirmEstWithServer) ตัวเลขสองฝั่งจึงตรงกันเสมอ */
+  if(isLotTrack()){ var ls=matchedLots(), tq=lotTotalQty(), tt=lotSelTotal();
+    if(!tq) return;
+    var v0=ls.filter(function(l){ return lotQtyOf(l.batch_id)>0; })[0];
+    EST={total:Math.round(tt),deposit:depositOf(Math.round(tt)),base:Math.round(tt),durationMin:Math.round(pm*tq),
+      label:s.acct_name+' '+v0.length_in+'นิ้ว เกรด'+v0.grade+' '+v0.color+' · '+qtyUnit(s,tq)}; applyAddons(); return; }
+  if(!STATE.variantId)return;
   /* คิดราคาจาก variant ตัวที่จะถูกส่งไปจองจริง ไม่ใช่ตัวแรกที่ตรงตัวกรอง
    * ถ้าสองอย่างหลุดจากกันเมื่อไร ราคาที่ลูกค้าเห็นจะคนละตัวกับที่เซิร์ฟเวอร์บันทึก */
   var v=(CAT.variants||[]).filter(function(x){return String(x.variant_id)===String(STATE.variantId);})[0] || matchedAvail()[0];
@@ -1003,8 +1142,14 @@ function renderStep(){ [].forEach.call(document.querySelectorAll('.step'),functi
   /* ก่อนถึงหน้าสรุป+จ่ายมัดจำ ดึงสต็อกสดอีกรอบ — ลูกค้าอาจกรอกฟอร์มมาหลายสิบนาที
    * ถ้าของหมดไปแล้วให้รู้ตรงนี้ ดีกว่ารู้ตอนโอนเงินเสร็จแล้วกดยืนยันไม่ผ่าน */
   if(STEP===4){ buildSummary();
-    if(isNew()&&STATE.variantId) refreshStock().then(function(okNow){
+    if(isNew()&&(STATE.variantId||isLotTrack())) refreshStock().then(function(okNow){
       if(!okNow||STEP!==4) return;
+      /* ล็อตพิเศษมีของทีละไม่กี่ชุด และบางล็อตขายยกชุด — ของหายไปทั้งล็อตได้ ไม่ใช่แค่จำนวนลด
+       * จึงต้องเทียบกับที่ลูกค้าเลือกไว้เป็นราย ๆ ล็อต ก่อนพาไปหน้าโอนมัดจำ */
+      if(isLotTrack()){ var want=lotTotalQty(); lotPrune();
+        if(lotTotalQty()<want){ showMsg('ระหว่างที่เลือกอยู่ ผมล็อตที่คุณเลือกเพิ่งถูกจองไปค่ะ\n\nกรุณาเลือกล็อตใหม่นะคะ',
+          'ผมล็อตนี้เหลือไม่พอแล้ว', function(){ STEP=2; renderStep(); }); return; }
+        buildSummary(); refreshNav(); return; }
       resolveVariant();
       if(stockOfSelection()<STATE.bundle){ showMsg('ระหว่างที่เลือกอยู่ ผมรุ่นนี้เพิ่งถูกขายไปค่ะ\n\nตอนนี้เหลือ '+
         qtyUnit(svc(),stockOfSelection())+' กรุณาเลือกจำนวนใหม่นะคะ','ผมรุ่นนี้เหลือไม่พอแล้ว',
@@ -1021,6 +1166,7 @@ function stepValid(){ switch(STEP){
     case 2: if(isRemoval())return !!STATE.removalId && addonValid();
             if(isMove())return addonValid();
             if(isByob())return STATE.bundle>=1 && addonValid() && rmAddonValid();
+            if(isLotTrack()) return lotTotalQty()>=1 && rmAddonValid();
             return !!STATE.variantId && STATE.bundle>=1 && stockOfSelection()>=STATE.bundle && rmAddonValid();
     case 3: return !!STATE.techId && !!STATE.date && !!STATE.startTime;
     case 4: return !!v('cName') && !!v('cPhone') && !!(document.getElementById('slip')&&document.getElementById('slip').files[0]);
@@ -1045,7 +1191,11 @@ function renderLegend(){ document.getElementById('calLegend').innerHTML=
   '<span class="lg"><span class="dotc" style="background:var(--faint)"></span>เต็ม / ปิด</span>'; }
 function selForServer(){ var p={ service_id:STATE.serviceId, technique:STATE.technique, mode:STATE.mode,
     qty_mad:STATE.bundle, tech_id:STATE.techId, date:STATE.date };
-  if(isNew())p.variant_id=STATE.variantId; if(isByob())p.size=STATE.size; if(isRemoval())p.removal_id=STATE.removalId;
+  if(isLotTrack()){ p.lots=matchedLots().filter(function(l){ return lotQtyOf(l.batch_id)>0; })
+      .map(function(l){ return { batch_id:String(l.batch_id), qty:lotQtyOf(l.batch_id) }; });
+    p.qty_mad=lotTotalQty(); }
+  else if(isNew())p.variant_id=STATE.variantId;
+  if(isByob())p.size=STATE.size; if(isRemoval())p.removal_id=STATE.removalId;
   if(STATE.addon.on && STATE.addon.variantId){ p.addon_variant_id=STATE.addon.variantId; p.addon_qty=STATE.addon.qty; }
   if(STATE.rmAddon.on && STATE.rmAddon.removalId){ p.rm_addon_id=STATE.rmAddon.removalId; } return p; }
 function loadMonthAvail(){ MONTHAVAIL=null; renderCal(); updateCalFull();
@@ -1120,6 +1270,10 @@ function buildSummary(){ computeEst();
   var lc=document.getElementById('lblCustomer'); if(lc)lc.innerHTML=lbl('label','customer','ข้อมูลผู้จอง','Your Details');
   var total=(LASTAVAIL&&LASTAVAIL.total)||((EST&&EST.total)||0), deposit=(LASTAVAIL&&LASTAVAIL.deposit)||((EST&&EST.deposit)||0), remain=Math.max(0,total-deposit);
   var lines=[ ['บริการ', serviceLabel()], ['รายละเอียด', detailLabel()] ];
+  /* ผมล็อตพิเศษ: บอกให้ชัดว่าจองล็อตไหนไว้ ใช้ถ้อยคำเดียวกับที่พิมพ์บนฉลาก QR และบนการ์ดคิว
+   * หมวดมาตรฐานไม่มีบรรทัดนี้ หน้าสรุปจึงเหมือนเดิมเป๊ะ */
+  if(isLotTrack()) matchedLots().forEach(function(l,i){ var q=lotQtyOf(l.batch_id); if(!(q>0)) return;
+    lines.push([ (i===0?'ผมที่จองไว้':''), 'รุ่น : '+l.variant_id+'  ล็อต : '+l.batch_id+' · '+qtyUnit(svc(),q) ]); });
   if(EST&&EST.addon){ lines.push(['ซื้อผมเพิ่ม', addonDetailLabel()]); }
   if(EST&&EST.rmAddon){ lines.push(['ถอดผมเก่า', EST.rmAddon.name]); }
   lines=lines.concat([
@@ -1216,6 +1370,8 @@ function refreshStock(){ return callApi('bookCatalog').then(function(res){
     var byId={}; res.data.variants.forEach(function(v){ byId[String(v.variant_id)]=v; });
     (CAT.variants||[]).forEach(function(v){ var n=byId[String(v.variant_id)]; if(!n) return;
       v.bookable=n.bookable; v.available=n.available; v.reserved=n.reserved; v.onlineStock=n.onlineStock; });
+    /* ล็อตพิเศษก็ต้องสดเท่ากัน — ของหายไปทั้งล็อตได้ ไม่ใช่แค่จำนวนลด */
+    CAT.lots=(res.data.lots||[]);
     return true; }).catch(function(){ return false; }); }
 function onBooked(res){ var btn=document.getElementById('nextBtn'); btn.disabled=false; btn.innerText='ยืนยันการจอง';
   if(!res||!res.ok){ var retime=(res&&(res.code==='TAKEN')); var restock=(res&&res.code==='NO_STOCK');
