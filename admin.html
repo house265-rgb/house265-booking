@@ -530,7 +530,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P132-PREPTABLE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P133-ADDONLOT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1299,9 +1299,10 @@ function prepKey(tech,size,grade,color,texture){
 function prepSummary(list,title){ var pm={};
   /* ❗ 28 พ.ย. 2026: เดิมจับกลุ่มโดยไม่นับ "เกรด" → ตัดสด กับ ตัดสด พรีเมี่ยม ยุบเป็นแถวเดียว
    * คนละรุ่น คนละล็อตในสต็อก ถ้ายุบกันช่างหยิบผมผิดรุ่น ต้องแยกแถว */
-  list.forEach(function(b){ if(!b.needs_hair)return;
-    var g=b.grade||'', k=prepKey(b.technique,b.size,g,b.color,b.texture);
-    if(!pm[k])pm[k]={tech:b.technique,size:b.size,grade:g,color:b.color,texture:b.texture||'',qr:0,queues:0}; pm[k].qr+=b.qty_mad; pm[k].queues+=1; });
+  function addPrep(h){ var g=h.grade||'', k=prepKey(h.technique,h.size,g,h.color,h.texture);
+    if(!pm[k])pm[k]={tech:h.technique,size:h.size,grade:g,color:h.color,texture:h.texture||'',qr:0,queues:0}; pm[k].qr+=h.qty_mad; pm[k].queues+=1; }
+  /* ผมงานหลัก + ผมที่ลูกค้าซื้อเพิ่ม (นำผมมาเอง/ขยับปม/ถอด) — ต้องเตรียมทั้งคู่ */
+  list.forEach(function(b){ if(b.needs_hair) addPrep(b); if(b.addon_hair) addPrep(b.addon_hair); });
   var rows=Object.keys(pm).map(function(k){return pm[k];}); if(!rows.length)return '<div class="prepcard"><div class="mini" style="margin:0">นำผมมาเอง/ขยับปม/ถอด — ไม่ต้องเตรียมผมใหม่</div></div>';
 
   /* ★ เทียบกับผมที่มีจริงในสต็อก — ลูกค้าเปลี่ยนใจหน้าร้านได้ ผมที่กันไว้ให้คิวหน้าจึงถูกขายไปก่อนได้
@@ -1345,7 +1346,9 @@ function unitAny(qr){ return fmt(qr)+' QR'; }
 /* แปลงจำนวน QR → หน่วยของเทค (อนุมานจาก qty_label ของตัวอย่างในคิว) */
 function unitOfTech(tech,qr){ var u=unitParts(tech,qr); return u.main?(u.main+' ('+u.qr+')'):u.qr; }
 /* {main:'200 ช่อ', qr:'2 QR'} · ไม่รู้หน่วยของเทคนิค → main ว่าง แสดงเป็น QR อย่างเดียว */
-function unitParts(tech,qr){ var s=(QUEUE&&QUEUE.upcoming||[]).filter(function(b){return b.technique===tech&&b.qty_mad>0;})[0];
+function unitParts(tech,qr){ var up=(QUEUE&&QUEUE.upcoming||[]);
+  var s=up.filter(function(b){return b.technique===tech&&b.qty_mad>0;})[0]
+     || up.map(function(b){return b.addon_hair;}).filter(function(h){return h&&h.technique===tech&&h.qty_mad>0;})[0];
   var out={main:'',qr:fmt(qr)+' QR'};
   if(s){ var m=String(s.qty_label).match(/([\d.,]+)\s*(\S+)/); if(m){ var per=Number(String(m[1]).replace(/,/g,''))/s.qty_mad;
     if(isFinite(per)) out.main=fmt(Math.round(per*qr*100)/100)+' '+m[2]; } }
