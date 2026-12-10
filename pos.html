@@ -34,7 +34,8 @@
   color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
 /* กล่องเตือนล็อตติดคิว: สองปุ่มเว้นระยะกัน · ยกเลิก = ปุ่มรอง (เส้นขอบ) · เพิ่มลงบิล = ปุ่มหลัก */
 #saGo{margin-top:12px}
-.slipflag{margin-top:3px;color:var(--warn);font-weight:500}
+/* ธงตรวจสลิป: ต้องเด่นเท่าที่ admin — ใช้ .mini.slipflag ให้ชนะ .mini (สีจาง) ที่ประกาศทีหลัง */
+.mini.slipflag{margin-top:4px;color:var(--warn);font-weight:600;font-size:12.5px}
 #scanAlert.lot #saClose{background:transparent;border:1.5px solid var(--line);color:var(--fg);font-weight:500}
 #scanAlert.lot #saGo button{background:var(--gold);color:#1a1510}
 
@@ -371,7 +372,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P139-SLIPCHECK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P140-SLIPGATE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';

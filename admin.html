@@ -345,6 +345,7 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .bk .tm{text-align:center;min-width:48px}.bk .tm b{color:var(--gold-soft);font-size:15px}.bk .tm small{display:block;color:var(--faint);font-size:11px}
 .bk .info{flex:1;min-width:0}.bk .info b{font-weight:500}
 .bk .bd{font-size:12.5px;color:var(--muted);margin-top:3px}
+.bk .bkid{font-size:12px;color:var(--faint);margin-right:6px;letter-spacing:.3px}
 .badge{display:inline-block;font-size:10.5px;border-radius:999px;padding:1px 8px;margin-left:5px;border:1px solid var(--line);color:var(--muted)}
 .badge.tech{color:var(--gold-soft);border-color:var(--gold-dim)}
 .sbadge{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted)}
@@ -530,7 +531,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P139-SLIPCHECK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P140-SLIPGATE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1380,7 +1381,7 @@ function qBk(b){
   var spec=txt?('<b>'+esc(txt)+'</b>')
                :('<span style="color:var(--faint)">งานบริการ</span>');
   return '<div class="bk"><div class="tm"><b>'+esc(b.start||'--')+'</b><small>'+esc(b.end||'')+'</small></div>'+
-    '<div class="info"><b>'+esc(b.name||'ลูกค้า')+'</b>'+statusBadge(b.status)+'<span class="badge tech">✂ '+esc(b.tech_name||'—')+'</span>'+
+    '<div class="info"><b>'+esc(b.name||'ลูกค้า')+'</b> <span class="bkid">'+esc(b.booking_id||'')+'</span>'+statusBadge(b.status)+'<span class="badge tech">✂ '+esc(b.tech_name||'—')+'</span>'+
     '<div class="bd">'+spec+'</div>'+
     '<div class="bd">📞 '+esc(b.phone||'-')+(b.line_id?(' · '+lineTag(b.line_id)):'')+' · มัดจำ '+fmt(b.deposit)+' ฿ · ยอด '+fmt(b.suggest_total)+' ฿</div>'+
     lotTags(b)+
