@@ -530,7 +530,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P134-SLOTFIX'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P135-ANYSLOT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1374,7 +1374,10 @@ function stuckCard(st){ if(!st||!Number(st.count)) return '';
     rows+'</div>'; }
 function qBk(b){
   var txt=String(b.spec||b.detail||'');
-  var spec=txt?('<b>'+esc(txt+(b.is_byob?' · นำผมมาเอง':''))+'</b>')
+  /* ❗ 11 ธ.ค. 2026: เดิมต่อท้าย "· นำผมมาเอง" ให้ทุกคิวที่ไม่มีรุ่นผม (เดาจาก variant_id ว่าง)
+   *   คิวขยับปม/ถอด ก็ไม่มีรุ่นผม จึงถูกติดป้ายนี้ผิด → "ขยับปม … + ซื้อผม … · นำผมมาเอง"
+   *   ชื่องานอยู่ในบรรทัดสเปกจากเซิร์ฟเวอร์ (bkSpec_) อยู่แล้ว เช่น "ขนนก (นำผมมาเอง) · 200 ช่อ" — ไม่ต้องเดาซ้ำ */
+  var spec=txt?('<b>'+esc(txt)+'</b>')
                :('<span style="color:var(--faint)">งานบริการ</span>');
   return '<div class="bk"><div class="tm"><b>'+esc(b.start||'--')+'</b><small>'+esc(b.end||'')+'</small></div>'+
     '<div class="info"><b>'+esc(b.name||'ลูกค้า')+'</b>'+statusBadge(b.status)+'<span class="badge tech">✂ '+esc(b.tech_name||'—')+'</span>'+
