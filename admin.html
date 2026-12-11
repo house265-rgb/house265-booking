@@ -531,7 +531,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P142-SLIPMSG'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P143-FORECAST'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1038,16 +1038,34 @@ function renderDash(){ var d=DASHDATA; var p=d.prev||{}; var h='';
     tile('จำนวนบิล',fmt(d.count)+' <span style="font-size:13px;color:var(--faint)">บิล</span>',vzDelta(d.count,p.count)+' <span class="mini" style="margin:0">'+cmpName+' '+fmt(p.count||0)+'</span>')+
     '</div>';
   h+=stockCard(d.stock);
-  /* คาดการณ์สิ้นเดือน — มีเฉพาะตอนดูเดือนปัจจุบัน */
+  /* คาดการณ์สิ้นเดือน — มีเฉพาะตอนดูเดือนปัจจุบัน (ตั้งแต่วันที่ 1) · ตัวเลขทุกตัวคิดที่เซิร์ฟเวอร์ (_forecast_) หน้านี้แค่วาด
+   * วันทำงาน = ร้านไม่หยุด + มีช่างทำงานอย่างน้อย 1 คน · ยอดจองแสดงประกอบ ไม่เข้าสูตร (เจ้าของร้านเลือก 11 ธ.ค. 2026) */
   var fc=d.forecast;
   if(fc){ var fpct=(d.target&&d.target.revenue>0)?Math.round(fc.projected/d.target.revenue*100):0;
-    h+='<div class="card"><h2>🔮 คาดการณ์สิ้นเดือน</h2>'+
-      '<div class="mini" style="margin:0 0 10px">คำนวณจากอัตราการขายจริง '+fc.openPast+' วันเปิดที่ผ่านมา · เหลืออีก '+fc.daysLeft+' วันเปิด</div>'+
+    var bk=fc.booked||{count:0,total:0};
+    h+='<div class="card"><h2>🔮 คาดการณ์ยอดขายสิ้นเดือน</h2>'+
+      '<div class="mini" style="margin:0 0 10px">ยอดที่ทำได้แล้ว ÷ '+fc.openPast+' วันทำงานที่ผ่านมา × '+fc.openAll+' วันทำงานทั้งเดือน · เหลืออีก '+fc.daysLeft+' วันทำงาน<br>วันทำงาน = ร้านไม่หยุด และมีช่างทำงานอย่างน้อย 1 คน (ตามตารางช่าง + วันลา)</div>'+
       '<div class="tiles">'+
       tile('คาดว่าจะจบเดือนที่','฿'+fmt(fc.projected),(d.target&&d.target.revenue>0)?('<span class="mini" style="margin:0">'+fpct+'% ของเป้า ฿'+fmt(d.target.revenue)+'</span>'):'')+
       tile('อัตราปัจจุบัน','฿'+fmt(fc.perDay)+'<span style="font-size:13px;color:var(--faint)">/วัน</span>','<span class="mini" style="margin:0">'+fc.perDayBills+' บิล/วัน</span>')+
-      tile('ทำได้แล้ว','฿'+fmt(d.revenue),'<span class="mini" style="margin:0">'+fc.openPast+'/'+fc.openAll+' วันเปิด</span>')+
-      '</div></div>'; }
+      tile('ทำได้แล้ว','฿'+fmt(d.revenue),'<span class="mini" style="margin:0">'+fc.openPast+'/'+fc.openAll+' วันทำงาน</span>')+
+      '</div>'+
+      '<div class="mini fcbook" style="margin:10px 0 0">📅 '+(bk.count>0?('คิวจองที่ยังไม่มา (วันนี้–สิ้นเดือน) <b>'+bk.count+' คิว · ฿'+fmt(bk.total)+'</b>'):'ยังไม่มีคิวจองที่เหลือในเดือนนี้')+
+        ' <span style="color:var(--faint)">· แสดงประกอบ ไม่รวมในการคาดการณ์</span></div>'+
+      '</div>';
+    var pf=fc.profit;
+    if(pf){ var ppct=(d.target&&d.target.profit>0)?Math.round(pf.projected/d.target.profit*100):null;
+      var neg=function(v){ return v<0?('<span style="color:var(--crit)">−฿'+fmt(-v)+'</span>'):('฿'+fmt(v)); };
+      h+='<div class="card"><h2>💰 คาดการณ์กำไรสุทธิสิ้นเดือน</h2>'+
+        '<div class="mini" style="margin:0 0 10px">กำไรขั้นต้นที่ทำได้ ÷ '+fc.openPast+' วันทำงานที่ผ่านมา × '+fc.openAll+' วันทำงาน − ค่าใช้จ่ายอื่นทั้งเดือน</div>'+
+        '<div class="tiles">'+
+        tile('คาดว่ากำไรสุทธิจบเดือนที่',neg(pf.projected),(ppct!=null)?('<span class="mini" style="margin:0">'+ppct+'% ของเป้ากำไร ฿'+fmt(d.target.profit)+'</span>'):'')+
+        tile('กำไรขั้นต้น (คาด)',neg(pf.grossProjected),'<span class="mini" style="margin:0">หลังหักต้นทุนผม · ค่ามือ · อุปกรณ์ · ส่วนลด · เฉลี่ย ฿'+fmt(pf.perDay)+'/วัน</span>')+
+        tile('ค่าใช้จ่ายอื่นทั้งเดือน (ประมาณ)','฿'+fmt(pf.expEst),'<span class="mini" style="margin:0">'+
+          (pf.expFrom==='prev'?('ใช้ยอดเดือนก่อน ฿'+fmt(pf.expPrev)+' · เดือนนี้ลงแล้ว ฿'+fmt(pf.expNow)):('ลงแล้วเดือนนี้ ฿'+fmt(pf.expNow)+(pf.expPrev>0?(' · เดือนก่อน ฿'+fmt(pf.expPrev)):'')))+'</span>')+
+        '</div>'+
+        '<div class="mini" style="margin:10px 0 0;color:var(--faint)">ค่าใช้จ่ายอื่น (ค่าเช่า น้ำไฟ ฯลฯ) จ่ายเป็นก้อนรายเดือน จึงไม่คูณตามวัน — ใช้ยอดที่ลงแล้วเดือนนี้ หรือยอดเดือนก่อนทั้งเดือน แล้วแต่อันไหนมากกว่า</div>'+
+        '</div>'; } }
   /* target */
   h+=targetCard(d);
   /* trend (granularity) */
