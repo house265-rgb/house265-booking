@@ -538,7 +538,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P145-CMADD'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P146-COMBFLIP'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1658,18 +1658,26 @@ function cmBillCard(sid,comms,items,bill){
     /* ค่ามือเก่า (ก่อนมี sale_item_id) — จับคู่ด้วยชื่องานในบิล ถ้าบรรทัดนี้มีค่ามือแต่ยังไม่มีแถวไหนผูก */
     if(!mine.length && it.comm>0) mine=comms.filter(function(c){ return !used[c.commission_id] && !c.sale_item_id && String(c.item||'').trim()===String(it.name||'').trim(); });
     mine.forEach(function(c){ used[c.commission_id]=1; });
-    return cmItemRow(it.kind, it.title, it.qty_label, it.spec, it.amount, mine, it.comm>0, (it.sale_item_id&&!mine.length)?{sid:sid,iid:it.sale_item_id,suggest:it.suggest||0,title:it.kind+' '+it.title}:null); }).join('');
+    /* ปุ่มเพิ่มค่ามือ: ยังไม่มีค่ามือที่ใช้งานอยู่ (ไม่มีเลย หรือยกเลิกหมด) · ปุ่มส่งโรงงาน: ปั้นช่อที่มีค่ามือช่างอยู่ */
+    var live=mine.filter(function(c){ return c.status!=='ยกเลิก'; });
+    var add=(it.sale_item_id&&!live.length)?{sid:sid,iid:it.sale_item_id,suggest:it.suggest||0,title:it.kind+' '+it.title}:null;
+    var fac=(it.line_type==='comb'&&it.sale_item_id&&live.length)?{sid:sid,iid:it.sale_item_id,factory:it.factory||0,title:it.kind+' '+it.title,
+      paid:live.filter(function(c){ return c.status==='ยืนยันแล้ว'; }).reduce(function(a,c){ return a+c.amount; },0)}:null;
+    return cmItemRow(it.kind, it.title, it.qty_label, it.spec, it.amount, mine, it.comm>0, add, fac); }).join('');
   /* ค่ามือที่ไม่ผูกกับบรรทัด (ข้อมูลเก่าก่อนมี sale_item_id) — ยังต้องเห็นและกดได้ */
   rowsHtml+=comms.filter(function(c){ return !used[c.commission_id]; }).map(function(c){
     return cmItemRow('', c.item, c.qty_label, '', null, [c], true); }).join('');
   var byTech={}, tot=0; comms.forEach(function(c){ if(c.status==='ปฏิเสธ'||c.status==='ยกเลิก') return; tot+=c.amount; byTech[c.tech]=(byTech[c.tech]||0)+c.amount; });
   var foot='<div class="cmfoot">รวมค่ามือบิลนี้ <b>฿'+fmt(tot)+'</b>'+(Object.keys(byTech).length?(' · '+Object.keys(byTech).map(function(t){ return esc(t)+' ฿'+fmt(byTech[t]); }).join(' · ')):'')+'</div>';
   return '<div class="billgrp">'+head+'<div class="cmtbl">'+rowsHtml+'</div>'+foot+'</div>'; }
-function cmItemRow(kind,title,qty,spec,amount,comms,hasComm,add){
+function cmItemRow(kind,title,qty,spec,amount,comms,hasComm,add,fac){
   var left='<div class="cmit">'+(kind?('<span class="cmkind">'+esc(kind)+'</span> '):'')+'<span class="cmtitle">'+esc(title)+(qty?(' · '+esc(qty)):'')+'</span>'+
-    (amount!=null?(' <span class="cmamt">฿'+fmt(amount)+'</span>'):'')+(spec?('<div class="cmsp">'+esc(spec)+'</div>'):'')+'</div>';
-  var right=comms.length ? comms.map(cmCommRow).join('') : ('<div class="cmc none">'+(hasComm?'— ยังไม่มีรายการค่ามือ':'— ไม่มีค่ามือ')+
-    (add?(' <button class="cmbtn" onclick="cmAddOpen(this)" data-sid="'+esc(add.sid)+'" data-iid="'+esc(add.iid)+'" data-sg="'+(Number(add.suggest)||0)+'" data-t="'+esc(add.title)+'">+ เพิ่มค่ามือ</button>'):'')+'</div>');
+    (amount!=null?(' <span class="cmamt">฿'+fmt(amount)+'</span>'):'')+(spec?('<div class="cmsp">'+esc(spec)+'</div>'):'')+
+    (fac?('<div style="margin-top:6px"><button class="cmbtn" onclick="cmFacOpen(this)" data-sid="'+esc(fac.sid)+'" data-iid="'+esc(fac.iid)+'" data-f="'+(Number(fac.factory)||0)+'" data-paid="'+(Number(fac.paid)||0)+'" data-t="'+esc(fac.title)+'">↩ เปลี่ยนเป็นส่งโรงงาน</button></div>'):'')+'</div>';
+  var live=comms.filter(function(c){ return c.status!=='ยกเลิก'; });
+  var right=(live.length?'':('<div class="cmc none">'+(hasComm?'— ยังไม่มีรายการค่ามือ':(kind==='ปั้นช่อ'?'— ส่งโรงงาน (ไม่มีค่ามือ)':'— ไม่มีค่ามือ'))+
+    (add?(' <button class="cmbtn" onclick="cmAddOpen(this)" data-sid="'+esc(add.sid)+'" data-iid="'+esc(add.iid)+'" data-sg="'+(Number(add.suggest)||0)+'" data-t="'+esc(add.title)+'">+ เพิ่มค่ามือ</button>'):'')+'</div>'))+
+    comms.map(cmCommRow).join('');
   return '<div class="cmrow">'+left+'<div class="cmright">'+right+'</div></div>'; }
 /* + เพิ่มค่ามือ (12 ธ.ค. 2026) — บรรทัดที่ยังไม่มีค่ามือ เช่น ปั้นช่อที่ช่างร้านปั้นแต่ตอนเปิดบิลลืมเลือกช่าง
  * ยอดเริ่มต้น = สูตรเดียวกับตอนปิดบิล (เซิร์ฟเวอร์คิดมาให้ใน suggest) แก้ได้ · ปั้นช่อจะย้ายต้นทุนโรงงานมาเป็นค่ามือช่าง */
@@ -1683,6 +1691,18 @@ function cmAddOpen(btn){ var box=btn.parentNode, d=btn.dataset;
     '<div class="row2"><div><label class="lbl">ช่าง</label><select class="in cma-t">'+opts+'</select></div>'+
     '<div><label class="lbl">ค่ามือ (฿)</label><input type="number" class="in cma-a" min="1" value="'+(Number(d.sg)>0?Number(d.sg):'')+'"></div></div>'+
     '<div style="margin-top:8px"><button class="cmbtn ok" onclick="cmAddSave(this)" data-sid="'+esc(d.sid)+'" data-iid="'+esc(d.iid)+'">บันทึก</button><button class="cmbtn" onclick="loadCommissions()">ยกเลิก</button></div></div>'; }
+/* ↩ ปั้นช่อ: ช่างร้าน → ส่งโรงงาน — ค่ามือของบรรทัดนี้ถูกยกเลิก ต้นทุนโรงงานกลับมา (แก้ยอดได้) · กลับเป็นช่างร้านด้วย + เพิ่มค่ามือ */
+function cmFacOpen(btn){ var d=btn.dataset, box=btn.parentNode, paid=Number(d.paid)||0;
+  box.className='cmadd'; box.innerHTML='<div class="mini" style="margin:4px 0 6px">เปลี่ยนเป็นส่งโรงงาน · '+esc(d.t)+' — ค่ามือช่างของบรรทัดนี้จะถูก<b>ยกเลิก</b> และกลับไปเป็นต้นทุนส่งโรงงาน</div>'+
+    (paid?('<div class="mini" style="margin:0 0 6px;color:var(--warn)">⚠ มีค่ามือที่ยืนยันแล้ว ฿'+fmt(paid)+' — ถ้าจ่ายช่างไปแล้วต้องเรียกคืนเอง</div>'):'')+
+    '<div class="row2"><div><label class="lbl">ต้นทุนส่งโรงงาน (฿)</label><input type="number" class="in cmf-c" min="0" value="'+(Number(d.f)||0)+'"></div><div></div></div>'+
+    '<div style="margin-top:8px"><button class="cmbtn no" onclick="cmFacSave(this)" data-sid="'+esc(d.sid)+'" data-iid="'+esc(d.iid)+'">ยืนยันเปลี่ยนเป็นส่งโรงงาน</button><button class="cmbtn" onclick="loadCommissions()">ยกเลิก</button></div>'; }
+function cmFacSave(btn){ var box=btn.closest('.cmadd'), c=box.querySelector('.cmf-c').value;
+  if(c===''||!(Number(c)>=0)){ toast('ใส่ต้นทุนส่งโรงงาน',1); return; }
+  btn.disabled=true;
+  api('combToFactory',{sale_id:btn.dataset.sid,sale_item_id:btn.dataset.iid,craft:Number(c)}).then(function(r){ btn.disabled=false;
+    if(r&&r.ok){ toast('เปลี่ยนเป็นส่งโรงงานแล้ว · ยกเลิกค่ามือ '+r.data.cancelled+' รายการ · ต้นทุนโรงงาน ฿'+fmt(r.data.craft)); loadCommissions(); }
+    else toast((r&&r.message)||'ไม่สำเร็จ',1); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function cmAddSave(btn){ var box=btn.closest('.cmadd'), t=box.querySelector('.cma-t').value, a=Number(box.querySelector('.cma-a').value)||0;
   if(!t){ toast('เลือกช่างก่อน',1); return; } if(!(a>0)){ toast('ใส่ยอดค่ามือ',1); return; }
   btn.disabled=true;
