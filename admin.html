@@ -201,14 +201,21 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .wkd.on{border-color:var(--crit);color:var(--crit);background:rgba(217,138,138,.1)}
 .offrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .billgrp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--bg2)}
-.billhd{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding-bottom:4px}
-.billctx{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:6px 9px;margin:2px 0 4px;line-height:1.5}
-.nocomm{color:#9a8c6a;font-size:10.5px}
-/* งานบรรทัดเดียวที่ช่างหลายคนแบ่งค่ามือกัน — หัวบรรทัดบอกงาน+จำนวนครั้งเดียว ข้างใต้แยกรายคน */
-.cmline{border-left:2px solid var(--gold-dim);padding-left:10px;margin:6px 0}
-.cmlinehd{font-size:12.5px;color:var(--muted);padding:4px 0 2px}
-.offrow.sub{padding:6px 0;border-bottom:1px dashed rgba(50,46,41,.6)}
-.offrow.sub:last-child{border-bottom:0}
+/* หน้ายืนยันค่ามือ: 1 การ์ด = 1 คิว/บิล (12 ธ.ค. 2026) */
+.cmhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.cmhdl{min-width:0}.cmhdr{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.cmwho{font-size:14px;line-height:1.5}.cmbk{color:var(--gold-soft)}.cmph{white-space:nowrap}
+.cmspec{font-size:13px;color:var(--fg);margin-top:2px;line-height:1.5}
+.cmrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.cmrow:last-child{border-bottom:0}
+.cmit{min-width:0;flex:1}.cmkind{display:inline-block;font-size:11.5px;color:var(--gold-soft);border:1px solid var(--gold-dim);border-radius:6px;padding:0 6px;margin-right:2px;white-space:nowrap}
+.cmamt{color:var(--muted);white-space:nowrap}.cmsp{font-size:11.5px;color:var(--faint);margin-top:2px}
+.cmright{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
+.cmc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.cmc.none{color:var(--faint);font-size:12.5px}
+.cmca{display:flex;gap:4px}
+.cmfoot{font-size:12.5px;color:var(--muted);padding:8px 0 2px;border-top:1px solid var(--line)}
+@media (max-width:640px){ .cmhd{flex-direction:column} .cmhdr{justify-content:flex-start}
+  .cmrow{flex-direction:column;gap:6px} .cmright{align-items:stretch} .cmc{justify-content:space-between} }
 .tbl{font-size:12.5px}
 .tbl .tr{display:grid;grid-template-columns:1fr auto auto auto;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .tbl .tr:last-child{border-bottom:0}
@@ -531,7 +538,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P143-FORECAST'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P144-CMCARD'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1611,43 +1618,61 @@ function loadCommissions(){ var r=cmRange(), st=document.getElementById('cmStatu
       (d.pendingCount?('<button class="btn" style="margin-top:10px" onclick="cmApproveAll()">✓ ยืนยันทั้งหมดที่รอ ('+d.pendingCount+')</button>'):'');
     if(!d.rows.length){ box.innerHTML='<div class="empty">ไม่มีรายการ</div>'; return; }
     CM=d.rows;
-    var BILLS=d.billItems||{};
-    /* จัดกลุ่มตามบิล — ให้เห็นงานทุกบรรทัด (ถอด/บริการอื่น) ในบิลเดียวกันครบ */
-    var order=[], grp={};
-    d.rows.forEach(function(c){ if(!grp[c.sale_id]){ grp[c.sale_id]=[]; order.push(c.sale_id); } grp[c.sale_id].push(c); });
-    box.innerHTML=order.map(function(sid){
-      var g=grp[sid], items=BILLS[sid]||[];
-      var ctx=items.length?('<div class="billctx">ทั้งบิล: '+items.map(function(it){
-          return esc(it.name)+(it.size?(' '+esc(it.size)):'')+' · '+esc(it.qty_label)+' · ฿'+fmt(it.amount)+(it.comm>0?'':' <span class="nocomm">(ไม่มีค่ามือ)</span>'); }).join(' | ')+'</div>'):'';
-      /* "ยกเลิกบิล" เป็นคำสั่งระดับบิล ไม่ใช่ระดับบรรทัด — เดิมซ้ำอยู่ทุกแถว (8 ปุ่มใน 1 บิล)
-       * ย้ายมาไว้บนหัวบิลที่เดียว เหลือเฉพาะปุ่มที่ทำกับค่ามือแถวนั้นจริง ๆ */
-      var head='<div class="billhd"><div><b>บิล '+esc(sid)+'</b> <span class="mini" style="margin:0">'+esc(g[0].date)+'</span></div>'+
-        '<button class="cmbtn no" onclick="voidSaleFlow(\''+esc(sid)+'\')">ยกเลิกบิล</button></div>';
-      /* ❗ 1 ธ.ค. 2026: ช่าง 2 คนแบ่งค่ามือของบรรทัดเดียวกัน = 2 แถว และแต่ละแถวเขียน "100 ช่อ" ซ้ำ
-       *   งาน 4 QR (400 ช่อ) เลยอ่านดูเหมือนลูกค้าต่อไป 8 QR (800 ช่อ)
-       *   ยุบตาม sale_item_id: หัวบรรทัดบอกงานกับจำนวน "ครั้งเดียว" ข้างใต้ค่อยแยกว่าใครได้เท่าไร */
-      var lorder=[], lg={};
-      g.forEach(function(c){ var k=c.sale_item_id||('#'+c.commission_id);
-        if(!lg[k]){ lg[k]=[]; lorder.push(k); } lg[k].push(c); });
-      var rowsHtml=lorder.map(function(k){
-        var L=lg[k], split=L.length>1;
-        var sub=L.map(function(c){
-          var act=(c.status==='รอยืนยัน')
-            ? '<button class="cmbtn ok" onclick="cmSet(\''+c.commission_id+'\',\'ยืนยันแล้ว\')">ยืนยัน</button><button class="cmbtn no" onclick="cmSet(\''+c.commission_id+'\',\'ปฏิเสธ\')">ปฏิเสธ</button>'
-            : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
-          if(c.status!=='ยกเลิก') act+='<button class="cmbtn" onclick="cmEdit(\''+c.commission_id+'\')">✎ แก้</button>';
-          /* แถวที่อยู่ใต้หัวบรรทัดแล้ว ไม่ต้องเขียนชื่องานกับจำนวนซ้ำอีก */
-          var what=split ? esc(c.tech)+(c.split_pct?(' <span class="mini" style="margin:0">'+fmt(c.split_pct)+'%</span>'):'')
-                         : esc(c.tech)+' · '+esc(c.item)+' · '+esc(c.qty_label);
-          return '<div class="offrow'+(split?' sub':'')+'" id="cmrow-'+c.commission_id+'"><div><b>฿'+fmt(c.amount)+'</b> · '+what+' '+cmBadge(c.status)+
-            '</div><div style="white-space:normal;text-align:right">'+act+'</div></div>'; }).join('');
-        if(!split) return sub;
-        var tot=L.reduce(function(a,c){ return a+((c.status==='ปฏิเสธ'||c.status==='ยกเลิก')?0:c.amount); },0);
-        return '<div class="cmline"><div class="cmlinehd">'+esc(L[0].item)+' · '+esc(L[0].qty_label)+
-          ' <span class="mini" style="margin:0">— งานเดียว แบ่งค่ามือ '+L.length+' คน · รวม ฿'+fmt(tot)+'</span></div>'+sub+'</div>';
-      }).join('');
-      return '<div class="billgrp">'+head+ctx+rowsHtml+'</div>';
-    }).join(''); }).catch(function(){ box.innerHTML='<div class="empty">เชื่อมต่อไม่สำเร็จ</div>'; }); }
+    /* ❗ 12 ธ.ค. 2026 (เจ้าของร้าน): 1 การ์ด = 1 คิว/บิล · หัวการ์ดเหมือนการ์ดคิว (เลขคิว · ลูกค้า · เบอร์ · วันเวลานัด · ช่าง · สรุปงาน)
+     *   ตารางเดียว: ทุกบรรทัดของบิล + ค่ามือของบรรทัดนั้น (เดิมเขียนสองรอบ: "ทั้งบิล:" + แถวค่ามือ)
+     *   ชื่องานขึ้นต้นด้วยประเภทงาน + สเปกผมเต็มตัวเล็ก · เรียงตามวัน-เวลานัด (เซิร์ฟเวอร์เรียงให้ billOrder) */
+    var ITEMS=d.billItems||{}, BILLS=d.bills||{};
+    var bySale={}; d.rows.forEach(function(c){ (bySale[c.sale_id]=bySale[c.sale_id]||[]).push(c); });
+    var order=(d.billOrder||[]).filter(function(sid){ return bySale[sid]; });
+    Object.keys(bySale).forEach(function(sid){ if(order.indexOf(sid)<0) order.push(sid); });
+    box.innerHTML=order.map(function(sid){ return cmBillCard(sid, bySale[sid], ITEMS[sid]||[], BILLS[sid]||{}); }).join('');
+  }).catch(function(){ box.innerHTML='<div class="empty">เชื่อมต่อไม่สำเร็จ</div>'; }); }
+function cmDateTH(ds){ if(!ds) return ''; var p=String(ds).split('-'); if(p.length<3) return esc(ds);
+  var dt=new Date(+p[0],+p[1]-1,+p[2]), D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'], M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return D[dt.getDay()]+' '+dt.getDate()+' '+M[dt.getMonth()]; }
+/* แถวค่ามือ 1 แถว (1 ช่าง) — id cmrow-… ใช้ตอนกด ✎ แก้ */
+function cmCommRow(c){
+  var act=(c.status==='รอยืนยัน')
+    ? '<button class="cmbtn ok" onclick="cmSet(\''+c.commission_id+'\',\'ยืนยันแล้ว\')">ยืนยัน</button><button class="cmbtn no" onclick="cmSet(\''+c.commission_id+'\',\'ปฏิเสธ\')">ปฏิเสธ</button>'
+    : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
+  if(c.status!=='ยกเลิก') act+='<button class="cmbtn" onclick="cmEdit(\''+c.commission_id+'\')">✎ แก้</button>';
+  return '<div class="cmc" id="cmrow-'+c.commission_id+'"><div class="cmcw"><b>฿'+fmt(c.amount)+'</b> '+esc(c.tech)+
+    (c.split_pct?(' <span class="mini" style="margin:0">'+fmt(c.split_pct)+'%</span>'):'')+' '+cmBadge(c.status)+'</div>'+
+    '<div class="cmca">'+act+'</div></div>'; }
+function cmBillCard(sid,comms,items,bill){
+  var bk=bill.booking, pend=comms.filter(function(c){ return c.status==='รอยืนยัน'; }).length;
+  /* หัวการ์ด — เหมือนการ์ดคิว */
+  var who=bk ? ('<b class="cmbk">'+esc(bk.booking_id)+'</b> · '+esc(bk.name||bill.name||'ลูกค้า'))
+             : ('<b class="cmbk">ขายหน้าร้าน</b>'+(bill.name?(' · '+esc(bill.name)):''));
+  var ph=(bk&&bk.phone)||bill.phone||'';
+  var when=bk ? (cmDateTH(bk.date)+' '+esc(bk.start||'')) : (cmDateTH(bill.date||(comms[0]||{}).date)+(bill.time?(' '+esc(bill.time)):''));
+  var head='<div class="cmhd"><div class="cmhdl"><div class="cmwho">'+who+(ph?(' · <span class="cmph">📞 '+esc(ph)+'</span>'):'')+
+      ' · '+when+(bk&&bk.tech_name?(' · ✂ '+esc(bk.tech_name)):'')+'</div>'+
+      (bk&&bk.spec?('<div class="cmspec">'+esc(bk.spec)+'</div>'):'')+
+      '<div class="mini" style="margin:2px 0 0">บิล '+esc(sid)+(bill.time?(' · ปิดบิล '+esc(bill.time)):'')+(bill.total!=null&&bill.total!==''?(' · ยอด ฿'+fmt(bill.total)):'')+'</div></div>'+
+    '<div class="cmhdr">'+(pend?('<button class="cmbtn ok" onclick="cmApproveBill(\''+esc(sid)+'\','+pend+')">✓ ยืนยันทั้งบิล ('+pend+')</button>'):'')+
+      '<button class="cmbtn no" onclick="voidSaleFlow(\''+esc(sid)+'\')">ยกเลิกบิล</button></div></div>';
+  /* ตาราง: ทุกบรรทัดของบิล + ค่ามือของบรรทัดนั้น (ช่าง 2 คนแบ่งงานเดียว = บรรทัดเดียว ค่ามือ 2 แถว) */
+  var used={}, rowsHtml=items.map(function(it){
+    var mine=comms.filter(function(c){ return !used[c.commission_id] && it.sale_item_id && c.sale_item_id===it.sale_item_id; });
+    /* ค่ามือเก่า (ก่อนมี sale_item_id) — จับคู่ด้วยชื่องานในบิล ถ้าบรรทัดนี้มีค่ามือแต่ยังไม่มีแถวไหนผูก */
+    if(!mine.length && it.comm>0) mine=comms.filter(function(c){ return !used[c.commission_id] && !c.sale_item_id && String(c.item||'').trim()===String(it.name||'').trim(); });
+    mine.forEach(function(c){ used[c.commission_id]=1; });
+    return cmItemRow(it.kind, it.title, it.qty_label, it.spec, it.amount, mine, it.comm>0); }).join('');
+  /* ค่ามือที่ไม่ผูกกับบรรทัด (ข้อมูลเก่าก่อนมี sale_item_id) — ยังต้องเห็นและกดได้ */
+  rowsHtml+=comms.filter(function(c){ return !used[c.commission_id]; }).map(function(c){
+    return cmItemRow('', c.item, c.qty_label, '', null, [c], true); }).join('');
+  var byTech={}, tot=0; comms.forEach(function(c){ if(c.status==='ปฏิเสธ'||c.status==='ยกเลิก') return; tot+=c.amount; byTech[c.tech]=(byTech[c.tech]||0)+c.amount; });
+  var foot='<div class="cmfoot">รวมค่ามือบิลนี้ <b>฿'+fmt(tot)+'</b>'+(Object.keys(byTech).length?(' · '+Object.keys(byTech).map(function(t){ return esc(t)+' ฿'+fmt(byTech[t]); }).join(' · ')):'')+'</div>';
+  return '<div class="billgrp">'+head+'<div class="cmtbl">'+rowsHtml+'</div>'+foot+'</div>'; }
+function cmItemRow(kind,title,qty,spec,amount,comms,hasComm){
+  var left='<div class="cmit">'+(kind?('<span class="cmkind">'+esc(kind)+'</span> '):'')+'<span class="cmtitle">'+esc(title)+(qty?(' · '+esc(qty)):'')+'</span>'+
+    (amount!=null?(' <span class="cmamt">฿'+fmt(amount)+'</span>'):'')+(spec?('<div class="cmsp">'+esc(spec)+'</div>'):'')+'</div>';
+  var right=comms.length ? comms.map(cmCommRow).join('') : ('<div class="cmc none">'+(hasComm?'— ยังไม่มีรายการค่ามือ':'— ไม่มีค่ามือ')+'</div>');
+  return '<div class="cmrow">'+left+'<div class="cmright">'+right+'</div></div>'; }
+function cmApproveBill(sid,n){ if(!confirm('ยืนยันค่ามือที่รออยู่ทั้งบิล '+sid+' ('+n+' รายการ)?')) return;
+  api('setCommStatus',{sale_id:sid,status:'ยืนยันแล้ว'}).then(function(r){ if(r&&r.ok){ toast('ยืนยันทั้งบิลแล้ว '+r.data.updated+' รายการ'); loadCommissions(); } else toast((r&&r.message)||'ไม่สำเร็จ',1); })
+  .catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function cmEdit(id){ var c=(CM||[]).filter(function(x){return x.commission_id===id;})[0]; if(!c)return;
   var el=document.getElementById('cmrow-'+id); if(!el)return;
   var techs=(SCHED&&SCHED.techs)?SCHED.techs:[];
