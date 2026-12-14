@@ -550,7 +550,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P148-PAYDOCS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P149-STOCKTBL'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -2073,7 +2073,11 @@ function loadJS(src){ return new Promise(function(ok,no){
  * ใช้แบบเดียวกับหน้ารับสินค้า (receive.html · แท็บสต็อก) — แก้ที่หนึ่งต้องแก้อีกที่ให้เหมือนกัน (t_paydocs ตรวจ)
  * ============================================================ */
 function loadStockTbl(){ var box=document.getElementById('stockTblBox'); if(!box) return;
-  api('stockTable',{}).then(function(r){ box.innerHTML=(r&&r.ok)?stockTblHtml(r.data):''; }).catch(function(){ box.innerHTML=''; }); }
+  /* ห้ามกลืนข้อผิดพลาดเป็นกล่องว่าง (P149: ตารางหายเงียบ ไม่มีใครรู้ว่าพัง) — บอกเหตุผลบนจอเสมอ */
+  var fail=function(m){ box.innerHTML='<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0;color:var(--crit)">โหลดตารางไม่สำเร็จ: '+esc(m)+' · <a href="#" onclick="loadStockTbl();return false">ลองใหม่</a></div></div>'; };
+  box.innerHTML='<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0">กำลังโหลด…</div></div>';
+  api('stockTable',{}).then(function(r){ if(!r||!r.ok) return fail((r&&r.message)||'ไม่ทราบสาเหตุ'); box.innerHTML=stockTblHtml(r.data); })
+    .catch(function(e){ fail((e&&e.message)||'เชื่อมต่อไม่สำเร็จ'); }); }
 function stockTblHtml(d){ if(!d||!(d.rows||[]).length) return '<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0">ยังไม่มีผมในสต็อก</div></div>';
   var types=[], by={}; d.rows.forEach(function(o){ if(!by[o.hair_type]){ by[o.hair_type]=[]; types.push(o.hair_type); } by[o.hair_type].push(o); });
   var sum={}; (d.byType||[]).forEach(function(t){ sum[t.hair_type]=t; });
