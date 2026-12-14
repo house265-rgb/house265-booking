@@ -202,6 +202,13 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .offrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .billgrp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--bg2)}
 /* ตารางสต็อกผม (14 ธ.ค. 2026) — แบบเดียวกับ receive.html */
+.stbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.stcat{position:relative;background:var(--bg2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.stcat b{font-weight:600;margin-left:2px}.stcat.on{border-color:var(--gold);color:var(--gold-soft);background:rgba(212,175,95,.08)}
+.stdot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--crit)}
+.stchk{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);margin-left:auto;cursor:pointer}
+.stsp{font-size:11px;color:var(--gold-soft);border:1px solid var(--gold);border-radius:6px;padding:0 5px;margin-left:4px;white-space:nowrap}
+@media (max-width:640px){ .stchk{margin-left:0;width:100%} }
 .stwrap{overflow-x:auto}.sttab{width:100%;border-collapse:collapse;font-size:13.5px}
 .sttab th{font-size:12px;color:var(--gold-soft);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .sttab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.sttab .num{text-align:right;white-space:nowrap}
@@ -550,7 +557,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P149-STOCKTBL'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P150-STOCKCAT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -2076,22 +2083,32 @@ function loadStockTbl(){ var box=document.getElementById('stockTblBox'); if(!box
   /* ห้ามกลืนข้อผิดพลาดเป็นกล่องว่าง (P149: ตารางหายเงียบ ไม่มีใครรู้ว่าพัง) — บอกเหตุผลบนจอเสมอ */
   var fail=function(m){ box.innerHTML='<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0;color:var(--crit)">โหลดตารางไม่สำเร็จ: '+esc(m)+' · <a href="#" onclick="loadStockTbl();return false">ลองใหม่</a></div></div>'; };
   box.innerHTML='<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0">กำลังโหลด…</div></div>';
-  api('stockTable',{}).then(function(r){ if(!r||!r.ok) return fail((r&&r.message)||'ไม่ทราบสาเหตุ'); box.innerHTML=stockTblHtml(r.data); })
+  api('stockTable',{}).then(function(r){ if(!r||!r.ok) return fail((r&&r.message)||'ไม่ทราบสาเหตุ'); STKD=r.data; box.innerHTML=stockTblHtml(r.data); })
     .catch(function(e){ fail((e&&e.message)||'เชื่อมต่อไม่สำเร็จ'); }); }
+/* ปุ่มสลับหมวด (P150) — เปิดมาเจอผมมาตรฐานก่อนเสมอ · เครื่องจำปุ่มที่เลือกล่าสุด · ติ๊ก "เฉพาะที่ต้องสั่งเพิ่ม" = แถวที่เหลือ ≤ 0 */
+var STKD=null, STKF=(function(){ var o={cat:'std',short:false}; try{ var j=JSON.parse(localStorage.getItem('h265_stkf')||'null'); if(j){ if(['std','special','all'].indexOf(j.cat)>=0) o.cat=j.cat; o.short=!!j.short; } }catch(e){} return o; })();
+function stkSet(k,v){ STKF[k]=v; try{ localStorage.setItem('h265_stkf',JSON.stringify(STKF)); }catch(e){} var box=document.getElementById('stockTblBox'); if(box&&STKD) box.innerHTML=stockTblHtml(STKD); }
 function stockTblHtml(d){ if(!d||!(d.rows||[]).length) return '<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0">ยังไม่มีผมในสต็อก</div></div>';
-  var types=[], by={}; d.rows.forEach(function(o){ if(!by[o.hair_type]){ by[o.hair_type]=[]; types.push(o.hair_type); } by[o.hair_type].push(o); });
-  var sum={}; (d.byType||[]).forEach(function(t){ sum[t.hair_type]=t; });
+  var C=d.cats||{}, cat=STKF.cat, sh=STKF.short;
+  var btn=function(c,lab){ var t=C[c]||{}; return '<button type="button" class="stcat'+(cat===c?' on':'')+'" data-cat="'+c+'" onclick="stkSet(\'cat\',\''+c+'\')">'+lab+' <b>'+fmt(t.total||0)+' QR</b>'+(t.short?'<span class="stdot" title="ผมไม่พอคิวที่จอง '+t.short+' รุ่น"></span>':'')+'</button>'; };
+  var list=d.rows.filter(function(o){ return (cat==='all'||o.cat===cat) && (!sh||o.free<=0); });
+  var types=[], by={}; list.forEach(function(o){ if(!by[o.hair_type]){ by[o.hair_type]=[]; types.push(o.hair_type); } by[o.hair_type].push(o); });
+  var sum={}; ((d.byType||{})[cat]||[]).forEach(function(t){ sum[t.hair_type]=t; });
   var cell=function(lab,cls){ var m=/^(.*?)\s*(\([^)]*\))\s*$/.exec(lab||''); return '<td class="num'+(cls?' '+cls:'')+'">'+(m?(esc(m[1])+' <span class="u">'+esc(m[2])+'</span>'):esc(lab||''))+'</td>'; };
-  var h='<div class="card stbl"><h2>📦 สต็อกผมคงเหลือ <span class="mini" style="margin:0">ทั้งหมด '+fmt(d.total)+' QR · จองแล้ว '+fmt(d.reserved)+' QR</span></h2>'+
-    (d.short?('<div class="mini" style="margin:0 0 8px;color:var(--crit)">⚠ ผมไม่พอคิวที่จอง '+d.short+' รุ่น</div>'):'')+
-    '<div class="stwrap"><table class="sttab"><thead><tr><th>รุ่นผม</th><th class="num">ทั้งหมด</th><th class="num">จองแล้ว</th><th class="num">เหลือ</th><th class="num">จองออนไลน์ได้</th></tr></thead><tbody>';
+  var cur=C[cat]||{};
+  var h='<div class="card stbl"><h2>📦 สต็อกผมคงเหลือ <span class="mini" style="margin:0">ทั้งหมด '+fmt(cur.total||0)+' QR · จองแล้ว '+fmt(cur.reserved||0)+' QR · เหลือ '+fmt(cur.free||0)+' QR</span></h2>'+
+    '<div class="stbar">'+btn('std','ผมมาตรฐาน')+btn('special','ล็อตพิเศษ')+btn('all','ทั้งหมด')+
+    '<label class="stchk"><input type="checkbox"'+(sh?' checked':'')+' onchange="stkSet(\'short\',this.checked)"> เฉพาะที่ต้องสั่งเพิ่ม</label></div>'+
+    (cur.short?('<div class="mini" style="margin:0 0 8px;color:var(--crit)">⚠ ผมไม่พอคิวที่จอง '+cur.short+' รุ่น</div>'):'');
+  if(!list.length) return h+'<div class="mini" style="margin:6px 0 0">'+(sh?'ไม่มีรุ่นที่ต้องสั่งเพิ่มในหมวดนี้ 👍':'ไม่มีผมในหมวดนี้')+'</div></div>';
+  h+='<div class="stwrap"><table class="sttab"><thead><tr><th>รุ่นผม</th><th class="num">ทั้งหมด</th><th class="num">จองแล้ว</th><th class="num">เหลือ</th><th class="num">จองออนไลน์ได้</th></tr></thead><tbody>';
   types.forEach(function(t){ var s=sum[t]||{};
-    h+='<tr class="sthd"><td>'+esc(t)+'</td><td class="num">'+fmt(s.total||0)+' QR</td><td class="num">'+fmt(s.reserved||0)+' QR</td><td class="num">'+fmt(s.free||0)+' QR</td><td class="num">'+fmt(s.online||0)+' QR</td></tr>';
+    h+='<tr class="sthd"><td>'+esc(t)+'</td>'+(sh?'<td></td><td></td><td></td><td></td>':('<td class="num">'+fmt(s.total||0)+' QR</td><td class="num">'+fmt(s.reserved||0)+' QR</td><td class="num">'+fmt(s.free||0)+' QR</td><td class="num">'+fmt(s.online||0)+' QR</td>'))+'</tr>';
     by[t].forEach(function(o){ var name=[(o.length_in?o.length_in+'นิ้ว':''),(o.grade?'เกรด '+o.grade:''),o.color,o.texture].filter(Boolean).map(esc).join(' · ');
       var fc=o.free<0?'bad':(o.free===0?'zero':'ok');
-      h+='<tr class="'+(o.free<0?'short':'')+'"><td class="nm">'+name+(o.shop_only>0?(' <span class="u">· หน้าร้านเท่านั้น '+esc(o.shop_only_label)+'</span>'):'')+'</td>'+
+      h+='<tr class="'+(o.free<0?'short':'')+'"><td class="nm">'+name+(cat==='all'&&o.cat==='special'?' <span class="stsp">ล็อตพิเศษ</span>':'')+(o.shop_only>0?(' <span class="u">· หน้าร้านเท่านั้น '+esc(o.shop_only_label)+'</span>'):'')+'</td>'+
         cell(o.total_label)+cell(o.reserved_label)+cell(o.free_label,fc)+cell(o.online_label)+'</tr>'; }); });
-  return h+'</tbody></table></div><div class="mini" style="margin:8px 0 0">เหลือ = ทั้งหมด − จองแล้ว · <span style="color:var(--crit)">ติดลบ = ผมไม่พอคิวที่จอง</span> · จองออนไลน์ได้ = ส่วนที่ลูกค้ายังจองผ่านแอปได้ (ไม่รวมล็อตที่ตั้งขายหน้าร้านเท่านั้น)</div></div>'; }
+  return h+'</tbody></table></div><div class="mini" style="margin:8px 0 0">เหลือ = ทั้งหมด − จองแล้ว · <span style="color:var(--crit)">ติดลบ = ผมไม่พอคิวที่จอง</span> · จองออนไลน์ได้ = ส่วนที่ลูกค้ายังจองผ่านแอปได้ (ไม่รวมล็อตที่ตั้งขายหน้าร้านเท่านั้น) · ล็อตพิเศษ = ล็อตที่ตั้งราคาเฉพาะล็อตไว้ (หมวดเดียวกับหน้าจอง)</div></div>'; }
 /* การ์ดเกณฑ์จด VAT — ยอดขายสะสมปีนี้ (รับจริงหลังส่วนลด) เทียบ 1.8 ล้าน */
 function vatCard(v){ if(!v) return ''; var pct=Math.min(100,v.pct||0), over=v.ytd>v.threshold, near=!over&&v.pct>=80;
   return '<div class="card"><h2>🧾 ยอดขายสะสมปี '+(v.year+543)+' เทียบเกณฑ์จด VAT</h2>'+
