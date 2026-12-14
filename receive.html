@@ -212,6 +212,9 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
   .label:last-child{page-break-after:auto;break-after:auto}
 }
 /* ตารางสต็อกผม (14 ธ.ค. 2026) — แบบเดียวกับ admin.html */
+.sttot{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 12px}.sttot>div{display:flex;flex-direction:column;gap:1px}
+.sttot .lbl{font-size:12px;color:var(--muted);margin:0}.sttot b{font-size:18px;color:var(--fg);font-weight:600}.sttot .u{font-size:11.5px;color:var(--faint)}.sttot .bad b{color:var(--crit)}
+.stcat .u{font-size:11px;color:var(--faint)}
 .stbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .stcat{position:relative;background:var(--bg2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
 .stcat b{font-weight:600;margin-left:2px}.stcat.on{border-color:var(--gold);color:var(--gold-soft);background:rgba(212,175,95,.08)}
@@ -492,7 +495,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
 /* ===== ตั้งค่า: ใส่ลิงก์ /exec ของโปรเจกต์ระบบใหม่ ===== */
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
 
-var BUILD='P150-STOCKCAT'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
+var BUILD='P151-STOCKUNIT'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
 var TOKEN='', DATA=null, BUSY=false, LAST=null;
 
 /* ---- สถานะ "กำลังทำงาน" ----
@@ -1066,20 +1069,22 @@ var STKD=null, STKF=(function(){ var o={cat:'std',short:false}; try{ var j=JSON.
 function stkSet(k,v){ STKF[k]=v; try{ localStorage.setItem('h265_stkf',JSON.stringify(STKF)); }catch(e){} var box=document.getElementById('stockTblBox'); if(box&&STKD) box.innerHTML=stockTblHtml(STKD); }
 function stockTblHtml(d){ if(!d||!(d.rows||[]).length) return '<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0">ยังไม่มีผมในสต็อก</div></div>';
   var C=d.cats||{}, cat=STKF.cat, sh=STKF.short;
-  var btn=function(c,lab){ var t=C[c]||{}; return '<button type="button" class="stcat'+(cat===c?' on':'')+'" data-cat="'+c+'" onclick="stkSet(\'cat\',\''+c+'\')">'+lab+' <b>'+fmt(t.total||0)+' QR</b>'+(t.short?'<span class="stdot" title="ผมไม่พอคิวที่จอง '+t.short+' รุ่น"></span>':'')+'</button>'; };
+  var btn=function(c,lab){ var t=C[c]||{}; return '<button type="button" class="stcat'+(cat===c?' on':'')+'" data-cat="'+c+'" onclick="stkSet(\'cat\',\''+c+'\')">'+lab+' <b>'+esc(t.total_unit||'')+'</b>'+(/QR$/.test(t.total_unit||'')?'':' <span class="u">('+fmt(t.total||0)+' QR)</span>')+(t.short?'<span class="stdot" title="ผมไม่พอคิวที่จอง '+t.short+' รุ่น"></span>':'')+'</button>'; };
   var list=d.rows.filter(function(o){ return (cat==='all'||o.cat===cat) && (!sh||o.free<=0); });
   var types=[], by={}; list.forEach(function(o){ if(!by[o.hair_type]){ by[o.hair_type]=[]; types.push(o.hair_type); } by[o.hair_type].push(o); });
   var sum={}; ((d.byType||{})[cat]||[]).forEach(function(t){ sum[t.hair_type]=t; });
   var cell=function(lab,cls){ var m=/^(.*?)\s*(\([^)]*\))\s*$/.exec(lab||''); return '<td class="num'+(cls?' '+cls:'')+'">'+(m?(esc(m[1])+' <span class="u">'+esc(m[2])+'</span>'):esc(lab||''))+'</td>'; };
   var cur=C[cat]||{};
-  var h='<div class="card stbl"><h2>📦 สต็อกผมคงเหลือ <span class="mini" style="margin:0">ทั้งหมด '+fmt(cur.total||0)+' QR · จองแล้ว '+fmt(cur.reserved||0)+' QR · เหลือ '+fmt(cur.free||0)+' QR</span></h2>'+
+  var h='<div class="card stbl"><h2>📦 สต็อกผมคงเหลือ</h2>'+
+    '<div class="sttot">'+[['ทั้งหมด','total'],['จองแล้ว','reserved'],['เหลือ','free']].map(function(p){ var u=cur[p[1]+'_unit']||'', q=cur[p[1]]||0;
+      return '<div class="'+(p[1]==='free'&&q<0?'bad':'')+'"><span class="lbl">'+p[0]+'</span><b>'+esc(u)+'</b>'+(/QR$/.test(u)?'':'<span class="u">'+fmt(q)+' QR</span>')+'</div>'; }).join('')+'</div>'+
     '<div class="stbar">'+btn('std','ผมมาตรฐาน')+btn('special','ล็อตพิเศษ')+btn('all','ทั้งหมด')+
     '<label class="stchk"><input type="checkbox"'+(sh?' checked':'')+' onchange="stkSet(\'short\',this.checked)"> เฉพาะที่ต้องสั่งเพิ่ม</label></div>'+
     (cur.short?('<div class="mini" style="margin:0 0 8px;color:var(--crit)">⚠ ผมไม่พอคิวที่จอง '+cur.short+' รุ่น</div>'):'');
   if(!list.length) return h+'<div class="mini" style="margin:6px 0 0">'+(sh?'ไม่มีรุ่นที่ต้องสั่งเพิ่มในหมวดนี้ 👍':'ไม่มีผมในหมวดนี้')+'</div></div>';
   h+='<div class="stwrap"><table class="sttab"><thead><tr><th>รุ่นผม</th><th class="num">ทั้งหมด</th><th class="num">จองแล้ว</th><th class="num">เหลือ</th><th class="num">จองออนไลน์ได้</th></tr></thead><tbody>';
   types.forEach(function(t){ var s=sum[t]||{};
-    h+='<tr class="sthd"><td>'+esc(t)+'</td>'+(sh?'<td></td><td></td><td></td><td></td>':('<td class="num">'+fmt(s.total||0)+' QR</td><td class="num">'+fmt(s.reserved||0)+' QR</td><td class="num">'+fmt(s.free||0)+' QR</td><td class="num">'+fmt(s.online||0)+' QR</td>'))+'</tr>';
+    h+='<tr class="sthd"><td>'+esc(t)+'</td>'+(sh?'<td></td><td></td><td></td><td></td>':(cell(s.total_label)+cell(s.reserved_label)+cell(s.free_label)+cell(s.online_label)))+'</tr>';
     by[t].forEach(function(o){ var name=[(o.length_in?o.length_in+'นิ้ว':''),(o.grade?'เกรด '+o.grade:''),o.color,o.texture].filter(Boolean).map(esc).join(' · ');
       var fc=o.free<0?'bad':(o.free===0?'zero':'ok');
       h+='<tr class="'+(o.free<0?'short':'')+'"><td class="nm">'+name+(cat==='all'&&o.cat==='special'?' <span class="stsp">ล็อตพิเศษ</span>':'')+(o.shop_only>0?(' <span class="u">· หน้าร้านเท่านั้น '+esc(o.shop_only_label)+'</span>'):'')+'</td>'+
