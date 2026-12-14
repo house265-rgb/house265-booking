@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-:root{--bg:#111010;--surface:#1a1816;--surface2:#211f1c;--bg2:#161412;--elev:#262320;--line:#322e29;--fg:#efe9df;--muted:#b3aa9c;--faint:#7c7265;--gold:#c8a75a;--gold-soft:#e6cc7e;--gold-dim:#9c7f3f;--gold-ghost:rgba(200,167,90,.12);--ok:#79c08a;--crit:#d98a8a;--r:13px;color-scheme:dark}
+:root{--bg:#111010;--surface:#1a1816;--surface2:#211f1c;--bg2:#161412;--elev:#262320;--line:#322e29;--fg:#efe9df;--muted:#b3aa9c;--faint:#7c7265;--gold:#c8a75a;--gold-soft:#e6cc7e;--gold-dim:#9c7f3f;--gold-ghost:rgba(200,167,90,.12);--ok:#79c08a;--warn:#d9a441;--crit:#d98a8a;--r:13px;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* บนมือถือ ปุ่มเล็ก ๆ (ชิปกรอง, ปุ่มล้าง) กดพลาดง่าย — บังคับความสูงขั้นต่ำให้กดด้วยนิ้วได้
  * 34px เป็นค่าต่ำสุดที่ยังไม่ทำให้แถวชิปสูงจนเปลืองจอ */
@@ -211,6 +211,14 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
   body.lead-blank #leadBlank{display:block!important;height:var(--lh);page-break-after:always;break-after:page}
   .label:last-child{page-break-after:auto;break-after:auto}
 }
+/* ตารางสต็อกผม (14 ธ.ค. 2026) — แบบเดียวกับ admin.html */
+.stwrap{overflow-x:auto}.sttab{width:100%;border-collapse:collapse;font-size:13.5px}
+.sttab th{font-size:12px;color:var(--gold-soft);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.sttab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.sttab .num{text-align:right;white-space:nowrap}
+.sttab .u{font-size:11.5px;color:var(--faint)}.sttab .sthd td{background:rgba(212,175,95,.07);font-weight:600;color:var(--gold-soft)}
+.sttab td.ok{color:var(--ok,#7fbf8a)}.sttab td.zero{color:var(--warn)}.sttab td.bad{color:var(--crit);font-weight:600}.sttab tr.short td.nm{box-shadow:inset 3px 0 0 var(--crit)}
+@media (max-width:640px){ .sttab thead{display:none} .sttab tr{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0;border-bottom:1px solid var(--line)}
+  .sttab td{border:0;padding:2px 4px} .sttab td.nm,.sttab .sthd td:first-child{grid-column:1/-1} .sttab td.num{text-align:left;font-size:12.5px} }
 </style></head>
 <body>
 
@@ -363,6 +371,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
 
     <!-- ===== TAB: สต็อก + พิมพ์ซ้ำ ===== -->
     <div class="tabpane hide" id="tabStock">
+      <div id="stockTblBox"></div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">📊 สต็อกคงเหลือ</h2><button class="lo" onclick="loadStock()">↻ รีเฟรช</button></div>
         <input id="stockSearch" class="in" placeholder="ค้นหา ประเภท / สี / เกรด / ลักษณะ / ความยาว" oninput="renderStock()" style="margin-bottom:10px">
@@ -476,7 +485,7 @@ button.is-busy,.is-busy{cursor:progress!important;opacity:.78}
 /* ===== ตั้งค่า: ใส่ลิงก์ /exec ของโปรเจกต์ระบบใหม่ ===== */
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
 
-var BUILD='P147-TEXTCOL'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
+var BUILD='P148-PAYDOCS'; /* เวอร์ชันหน้าเว็บ — เทียบกับ APP.VERSION ของหลังบ้าน แสดงที่มุมบนขวา */
 var TOKEN='', DATA=null, BUSY=false, LAST=null;
 
 /* ---- สถานะ "กำลังทำงาน" ----
@@ -1038,7 +1047,24 @@ function printLabels(){
 /* ---- สต็อก (กระชับ · ค้นหา) ---- */
 var STOCKDATA=null, BATCHDATA=null, BATCH_SHOW=30;
 function sChips_(x){ var c=[]; if(x.grade)c.push('<span class="vchip g">เกรด '+esc(x.grade)+'</span>'); if(x.texture)c.push('<span class="vchip">'+esc(x.texture)+'</span>'); if(x.color)c.push('<span class="vchip">'+esc(x.color)+'</span>'); return c.join(''); }
-function loadStock(){ document.getElementById('stockBox').innerHTML='<div class="mini">กำลังโหลด…</div>';
+/* ตารางสต็อกผมทั้งหมด (14 ธ.ค. 2026) — คัดลอกจาก admin.html ตรงตัว (t_paydocs ตรวจว่าเหมือนกัน) */
+function loadStockTbl(){ var box=document.getElementById('stockTblBox'); if(!box) return;
+  api('stockTable',{}).then(function(r){ box.innerHTML=(r&&r.ok)?stockTblHtml(r.data):''; }).catch(function(){ box.innerHTML=''; }); }
+function stockTblHtml(d){ if(!d||!(d.rows||[]).length) return '<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0">ยังไม่มีผมในสต็อก</div></div>';
+  var types=[], by={}; d.rows.forEach(function(o){ if(!by[o.hair_type]){ by[o.hair_type]=[]; types.push(o.hair_type); } by[o.hair_type].push(o); });
+  var sum={}; (d.byType||[]).forEach(function(t){ sum[t.hair_type]=t; });
+  var cell=function(lab,cls){ var m=/^(.*?)\s*(\([^)]*\))\s*$/.exec(lab||''); return '<td class="num'+(cls?' '+cls:'')+'">'+(m?(esc(m[1])+' <span class="u">'+esc(m[2])+'</span>'):esc(lab||''))+'</td>'; };
+  var h='<div class="card stbl"><h2>📦 สต็อกผมคงเหลือ <span class="mini" style="margin:0">ทั้งหมด '+fmt(d.total)+' QR · จองแล้ว '+fmt(d.reserved)+' QR</span></h2>'+
+    (d.short?('<div class="mini" style="margin:0 0 8px;color:var(--crit)">⚠ ผมไม่พอคิวที่จอง '+d.short+' รุ่น</div>'):'')+
+    '<div class="stwrap"><table class="sttab"><thead><tr><th>รุ่นผม</th><th class="num">ทั้งหมด</th><th class="num">จองแล้ว</th><th class="num">เหลือ</th><th class="num">จองออนไลน์ได้</th></tr></thead><tbody>';
+  types.forEach(function(t){ var s=sum[t]||{};
+    h+='<tr class="sthd"><td>'+esc(t)+'</td><td class="num">'+fmt(s.total||0)+' QR</td><td class="num">'+fmt(s.reserved||0)+' QR</td><td class="num">'+fmt(s.free||0)+' QR</td><td class="num">'+fmt(s.online||0)+' QR</td></tr>';
+    by[t].forEach(function(o){ var name=[(o.length_in?o.length_in+'นิ้ว':''),(o.grade?'เกรด '+o.grade:''),o.color,o.texture].filter(Boolean).map(esc).join(' · ');
+      var fc=o.free<0?'bad':(o.free===0?'zero':'ok');
+      h+='<tr class="'+(o.free<0?'short':'')+'"><td class="nm">'+name+(o.shop_only>0?(' <span class="u">· หน้าร้านเท่านั้น '+esc(o.shop_only_label)+'</span>'):'')+'</td>'+
+        cell(o.total_label)+cell(o.reserved_label)+cell(o.free_label,fc)+cell(o.online_label)+'</tr>'; }); });
+  return h+'</tbody></table></div><div class="mini" style="margin:8px 0 0">เหลือ = ทั้งหมด − จองแล้ว · <span style="color:var(--crit)">ติดลบ = ผมไม่พอคิวที่จอง</span> · จองออนไลน์ได้ = ส่วนที่ลูกค้ายังจองผ่านแอปได้ (ไม่รวมล็อตที่ตั้งขายหน้าร้านเท่านั้น)</div></div>'; }
+function loadStock(){ document.getElementById('stockBox').innerHTML='<div class="mini">กำลังโหลด…</div>'; loadStockTbl();
   api('stockSummary',{}).then(function(r){ if(!r||!r.ok){ document.getElementById('stockBox').innerHTML='<div class="mini">โหลดไม่สำเร็จ</div>'; return; }
     STOCKDATA=r.data.variants||[]; renderStock(); }).catch(function(){ document.getElementById('stockBox').innerHTML='<div class="mini">เชื่อมต่อไม่สำเร็จ</div>'; }); }
 var STOCKF={};

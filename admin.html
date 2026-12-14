@@ -201,6 +201,14 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .wkd.on{border-color:var(--crit);color:var(--crit);background:rgba(217,138,138,.1)}
 .offrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .billgrp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--bg2)}
+/* ตารางสต็อกผม (14 ธ.ค. 2026) — แบบเดียวกับ receive.html */
+.stwrap{overflow-x:auto}.sttab{width:100%;border-collapse:collapse;font-size:13.5px}
+.sttab th{font-size:12px;color:var(--gold-soft);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.sttab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.sttab .num{text-align:right;white-space:nowrap}
+.sttab .u{font-size:11.5px;color:var(--faint)}.sttab .sthd td{background:rgba(212,175,95,.07);font-weight:600;color:var(--gold-soft)}
+.sttab td.ok{color:var(--ok,#7fbf8a)}.sttab td.zero{color:var(--warn)}.sttab td.bad{color:var(--crit);font-weight:600}.sttab tr.short td.nm{box-shadow:inset 3px 0 0 var(--crit)}
+@media (max-width:640px){ .sttab thead{display:none} .sttab tr{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0;border-bottom:1px solid var(--line)}
+  .sttab td{border:0;padding:2px 4px} .sttab td.nm,.sttab .sthd td:first-child{grid-column:1/-1} .sttab td.num{text-align:left;font-size:12.5px} }
 /* หน้ายืนยันค่ามือ: 1 การ์ด = 1 คิว/บิล (12 ธ.ค. 2026) */
 .cmhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
 .cmhdl{min-width:0}.cmhdr{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
@@ -448,6 +456,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
       <button class="qbtn on" id="cmpPrev" onclick="setDCmp('prev')">งวดก่อน</button>
       <button class="qbtn" id="cmpYoy" onclick="setDCmp('yoy')">ปีก่อน (YoY)</button></div></div>
     <div id="dashBody"><div class="empty">กำลังโหลด…</div></div>
+    <div id="stockTblBox"></div>
   </div>
 
   <!-- ===== QUEUE ===== -->
@@ -460,8 +469,10 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
       <div class="mini" style="margin-top:2px">ยืนยันค่ามือก่อนจ่ายเงินช่าง · สถานะ (ยืนยัน/ปฏิเสธ) ใช้สำหรับการจ่ายเงินเท่านั้น ไม่กระทบกำไรขาดทุน · การ<b>แก้ยอด</b>หรือ<b>เพิ่มค่ามือ</b> ปรับต้นทุนในรายงานกำไรด้วย</div>
       <div class="row2" style="margin-top:10px">
         <div><label class="lbl">เดือน</label><input type="month" class="in" id="cmYm" onchange="loadCommissions()"></div>
-        <div><label class="lbl">สถานะ</label><select class="in" id="cmStatus" onchange="loadCommissions()"><option value="รอยืนยัน">รอยืนยัน</option><option value="">ทั้งหมด</option><option value="ยืนยันแล้ว">ยืนยันแล้ว</option><option value="ปฏิเสธ">ปฏิเสธ</option></select></div>
+        <div><label class="lbl">สถานะ</label><select class="in" id="cmStatus" onchange="loadCommissions()"><option value="รอยืนยัน">รอยืนยัน</option><option value="">ทั้งหมด</option><option value="ยืนยันแล้ว">ยืนยันแล้ว</option><option value="จ่ายแล้ว">จ่ายแล้ว</option><option value="ปฏิเสธ">ปฏิเสธ</option></select></div>
       </div>
+      <div style="margin-top:10px"><button class="cmbtn ok" onclick="poOpen()">💸 จ่ายค่ามือ</button> <span class="mini" style="margin:0">รวมค่ามือที่ยืนยันแล้วของช่างในเดือนนี้ → แนบสลิปโอน → ได้ใบสำคัญจ่าย</span></div>
+      <div id="poBox"></div>
       <div id="commSum" style="margin-top:12px"></div>
       <div id="commList" style="margin-top:6px"><div class="empty">กำลังโหลด…</div></div>
     </div>
@@ -475,6 +486,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
       <div class="f"><label class="lbl">ถึง</label><input type="date" id="aTo" class="in" onchange="aClearQuick();loadAcct()"></div>
     </div><div class="quick" id="aQuick"></div></div>
     <div id="acctBody"><div class="empty">กำลังโหลด…</div></div>
+    <div id="payDocsBox"></div>
     <!-- สรุปรายเดือนย้อนหลัง 6 เดือน — ❗ 24 พ.ย. 2026 พบว่ามีแต่โค้ดวาด (loadMonthly) แต่ไม่มีกล่องนี้
          ทุกครั้งที่เปิดแท็บบัญชี โค้ดจึงโยน error เงียบ ๆ และฟีเจอร์นี้ไม่เคยแสดงผลเลย -->
     <div class="sect" data-open="0"><div class="sect-h" onclick="toggleSect(this)"><span class="sect-t"><span class="ic">📅</span>สรุปรายเดือน (6 เดือนล่าสุด)</span><span class="sect-x">▾</span></div>
@@ -538,7 +550,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P147-TEXTCOL'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P148-PAYDOCS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -998,7 +1010,7 @@ function autoBucket(from,to){ if(!from||!to) return 'day';
   if(d<=45) return 'day'; if(d<=180) return 'week'; return 'month'; }
 function setDCmp(m){ DCMP=m; document.getElementById('cmpPrev').classList.toggle('on',m==='prev'); document.getElementById('cmpYoy').classList.toggle('on',m==='yoy'); loadDash(); }
 var TRENDFIRED=false;
-function loadDash(){ var box=document.getElementById('dashBody'); box.innerHTML='<div class="empty">กำลังโหลด…</div>';
+function loadDash(){ var box=document.getElementById('dashBody'); box.innerHTML='<div class="empty">กำลังโหลด…</div>'; loadStockTbl();
   var from=document.getElementById('dFrom').value, to=document.getElementById('dTo').value;
   /* ยิงกราฟไปพร้อมกันเลย ไม่ต้องรอตัวเลขหัวข้อเสร็จก่อน — เดิมเรียงกันสองรอบ รอนานเป็นสองเท่า
    * (ทั้งสองตัวอ่านตาราง Sales/SaleItems ชุดเดียวกัน ฝั่งเซิร์ฟเวอร์แคชไว้ให้แล้ว) */
@@ -1074,6 +1086,7 @@ function renderDash(){ var d=DASHDATA; var p=d.prev||{}; var h='';
         '<div class="mini" style="margin:10px 0 0;color:var(--faint)">ค่าใช้จ่ายอื่น (ค่าเช่า น้ำไฟ ฯลฯ) จ่ายเป็นก้อนรายเดือน จึงไม่คูณตามวัน — ใช้ยอดที่ลงแล้วเดือนนี้ หรือยอดเดือนก่อนทั้งเดือน แล้วแต่อันไหนมากกว่า</div>'+
         '</div>'; } }
   /* target */
+  h+=vatCard(d.vat);
   h+=targetCard(d);
   /* trend (granularity) */
   /* breakdown — แท่งแบ่งสัดส่วน (หนึ่งก้อน แบ่งเป็นส่วน) */
@@ -1608,7 +1621,7 @@ function rmOff(row){ api('removeTechOff',{row:row}).then(function(r){ if(r&&r.ok
 
 /* ---- อนุมัติค่ามือช่าง ---- */
 function cmRange(){ var ym=document.getElementById('cmYm').value||iso(new Date()).slice(0,7); return {from:ym+'-01',to:ym+'-31'}; }
-function cmBadge(st){ var c=(st==='ยืนยันแล้ว')?'delta up':(st==='ปฏิเสธ'?'delta down':'cmwait'); return '<span class="'+c+'">'+esc(st)+'</span>'; }
+function cmBadge(st){ var c=(st==='ยืนยันแล้ว'||st==='จ่ายแล้ว')?'delta up':(st==='ปฏิเสธ'?'delta down':'cmwait'); return '<span class="'+c+'">'+(st==='จ่ายแล้ว'?'💸 ':'')+esc(st)+'</span>'; }
 function loadCommissions(){ var r=cmRange(), st=document.getElementById('cmStatus').value;
   var sum=document.getElementById('commSum'), box=document.getElementById('commList'); box.innerHTML='<div class="empty">กำลังโหลด…</div>';
   api('listCommissions',{from:r.from,to:r.to,status:st}).then(function(res){ if(!res||!res.ok){ box.innerHTML='<div class="empty">'+esc((res&&res.message)||'โหลดไม่สำเร็จ')+'</div>'; return; }
@@ -1636,6 +1649,8 @@ function cmCommRow(c){
     ? '<button class="cmbtn ok" onclick="cmSet(\''+c.commission_id+'\',\'ยืนยันแล้ว\')">ยืนยัน</button><button class="cmbtn no" onclick="cmSet(\''+c.commission_id+'\',\'ปฏิเสธ\')">ปฏิเสธ</button>'
     : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
   if(c.status!=='ยกเลิก') act+='<button class="cmbtn" onclick="cmEdit(\''+c.commission_id+'\')">✎ แก้</button>';
+  /* จ่ายแล้ว (14 ธ.ค. 2026) — แก้ไม่ได้จนกว่าจะยกเลิกการจ่าย (ปุ่มอยู่ที่รายการจ่ายค่ามือ) */
+  if(c.status==='จ่ายแล้ว') act='<span class="mini" style="margin:0">'+esc(c.payout_id||'')+'</span>';
   return '<div class="cmc" id="cmrow-'+c.commission_id+'"><div class="cmcw"><b>฿'+fmt(c.amount)+'</b> '+esc(c.tech)+
     (c.split_pct?(' <span class="mini" style="margin:0">'+fmt(c.split_pct)+'%</span>'):'')+' '+cmBadge(c.status)+'</div>'+
     '<div class="cmca">'+act+'</div></div>'; }
@@ -1832,7 +1847,7 @@ function togUser(un,on){ if(!confirm((on?'เปิด':'ปิด')+'การ�
  * เดิมเป็นงบกำไรขาดทุนซ้ำกับหน้าภาพรวม จึงเปลี่ยนเป็นรายการจริงที่บันทึกไว้
  * วันที่ · ประเภท · รายการ · มูลค่า + ยอดคงเหลือสะสม พร้อมกราฟเงินเข้า-ออก */
 var ACCT=null, ACCTF='all', ACCTQ='', ACCTOPEN={}, ACCTDAYS=10;
-function loadAcct(){ var box=document.getElementById('acctBody'); box.innerHTML='<div class="empty">กำลังโหลด…</div>';
+function loadAcct(){ var box=document.getElementById('acctBody'); box.innerHTML='<div class="empty">กำลังโหลด…</div>'; loadPayDocs();
   api('reportLedgerFlow',{from:document.getElementById('aFrom').value,to:document.getElementById('aTo').value})
     .then(function(r){ if(!r||!r.ok){ box.innerHTML='<div class="empty">'+esc((r&&r.message)||'โหลดไม่สำเร็จ')+'</div>'; return; }
       ACCT=r.data; ACCTF='all'; ACCTQ=''; ACCTOPEN={}; ACCTDAYS=10; renderAcct(); })
@@ -2052,6 +2067,147 @@ function loadJS(src){ return new Promise(function(ok,no){
  * ❗ 26 พ.ย. 2026: ทุกปุ่มที่ทำไฟล์ Excel ต้องผ่านตัวนี้ตัวเดียว
  *   ของเดิมตอนเปลี่ยนมาโหลดแบบ lazy แก้แค่ปุ่มบัญชี ลืมปุ่ม Count Sheet
  *   ปุ่มนั้นเลยขึ้น "ยังโหลดตัวช่วย Excel ไม่เสร็จ" ตลอดกาล เพราะไม่มีใครสั่งโหลดให้มันเลย */
+
+/* ============================================================
+ * ตารางสต็อกผมทั้งหมด (14 ธ.ค. 2026) — ตัวเลขทุกตัวมาจากเซิร์ฟเวอร์ (stockTable_) หน้านี้แค่วาด
+ * ใช้แบบเดียวกับหน้ารับสินค้า (receive.html · แท็บสต็อก) — แก้ที่หนึ่งต้องแก้อีกที่ให้เหมือนกัน (t_paydocs ตรวจ)
+ * ============================================================ */
+function loadStockTbl(){ var box=document.getElementById('stockTblBox'); if(!box) return;
+  api('stockTable',{}).then(function(r){ box.innerHTML=(r&&r.ok)?stockTblHtml(r.data):''; }).catch(function(){ box.innerHTML=''; }); }
+function stockTblHtml(d){ if(!d||!(d.rows||[]).length) return '<div class="card"><h2>📦 สต็อกผมคงเหลือ</h2><div class="mini" style="margin:0">ยังไม่มีผมในสต็อก</div></div>';
+  var types=[], by={}; d.rows.forEach(function(o){ if(!by[o.hair_type]){ by[o.hair_type]=[]; types.push(o.hair_type); } by[o.hair_type].push(o); });
+  var sum={}; (d.byType||[]).forEach(function(t){ sum[t.hair_type]=t; });
+  var cell=function(lab,cls){ var m=/^(.*?)\s*(\([^)]*\))\s*$/.exec(lab||''); return '<td class="num'+(cls?' '+cls:'')+'">'+(m?(esc(m[1])+' <span class="u">'+esc(m[2])+'</span>'):esc(lab||''))+'</td>'; };
+  var h='<div class="card stbl"><h2>📦 สต็อกผมคงเหลือ <span class="mini" style="margin:0">ทั้งหมด '+fmt(d.total)+' QR · จองแล้ว '+fmt(d.reserved)+' QR</span></h2>'+
+    (d.short?('<div class="mini" style="margin:0 0 8px;color:var(--crit)">⚠ ผมไม่พอคิวที่จอง '+d.short+' รุ่น</div>'):'')+
+    '<div class="stwrap"><table class="sttab"><thead><tr><th>รุ่นผม</th><th class="num">ทั้งหมด</th><th class="num">จองแล้ว</th><th class="num">เหลือ</th><th class="num">จองออนไลน์ได้</th></tr></thead><tbody>';
+  types.forEach(function(t){ var s=sum[t]||{};
+    h+='<tr class="sthd"><td>'+esc(t)+'</td><td class="num">'+fmt(s.total||0)+' QR</td><td class="num">'+fmt(s.reserved||0)+' QR</td><td class="num">'+fmt(s.free||0)+' QR</td><td class="num">'+fmt(s.online||0)+' QR</td></tr>';
+    by[t].forEach(function(o){ var name=[(o.length_in?o.length_in+'นิ้ว':''),(o.grade?'เกรด '+o.grade:''),o.color,o.texture].filter(Boolean).map(esc).join(' · ');
+      var fc=o.free<0?'bad':(o.free===0?'zero':'ok');
+      h+='<tr class="'+(o.free<0?'short':'')+'"><td class="nm">'+name+(o.shop_only>0?(' <span class="u">· หน้าร้านเท่านั้น '+esc(o.shop_only_label)+'</span>'):'')+'</td>'+
+        cell(o.total_label)+cell(o.reserved_label)+cell(o.free_label,fc)+cell(o.online_label)+'</tr>'; }); });
+  return h+'</tbody></table></div><div class="mini" style="margin:8px 0 0">เหลือ = ทั้งหมด − จองแล้ว · <span style="color:var(--crit)">ติดลบ = ผมไม่พอคิวที่จอง</span> · จองออนไลน์ได้ = ส่วนที่ลูกค้ายังจองผ่านแอปได้ (ไม่รวมล็อตที่ตั้งขายหน้าร้านเท่านั้น)</div></div>'; }
+/* การ์ดเกณฑ์จด VAT — ยอดขายสะสมปีนี้ (รับจริงหลังส่วนลด) เทียบ 1.8 ล้าน */
+function vatCard(v){ if(!v) return ''; var pct=Math.min(100,v.pct||0), over=v.ytd>v.threshold, near=!over&&v.pct>=80;
+  return '<div class="card"><h2>🧾 ยอดขายสะสมปี '+(v.year+543)+' เทียบเกณฑ์จด VAT</h2>'+
+    '<div class="tiles">'+tile('ยอดขายสะสม','฿'+fmt(v.ytd),'<span class="mini" style="margin:0">'+(v.pct||0)+'% ของเกณฑ์ ฿'+fmt(v.threshold)+'</span>')+'</div>'+
+    '<div style="margin-top:10px;height:10px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(over?'var(--crit)':(near?'var(--warn)':'var(--gold)'))+'"></div></div>'+
+    (over?('<div class="mini" style="margin:8px 0 0;color:var(--crit)">⚠ ยอดขายเกิน 1.8 ล้านตั้งแต่ '+esc(dTH(v.crossed))+' — ต้องยื่นจด VAT ภายใน 30 วันนับจากวันที่เกิน ควรปรึกษานักบัญชี</div>')
+      :(near?'<div class="mini" style="margin:8px 0 0;color:var(--warn)">ใกล้ถึงเกณฑ์จด VAT แล้ว — ควรปรึกษานักบัญชีล่วงหน้า</div>':''))+'</div>'; }
+function dTH(ds){ var p=String(ds||'').split('-'); if(p.length<3) return String(ds||''); var M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return (+p[2])+' '+M[+p[1]-1]+' '+(+p[0]+543); }
+/* ============================================================
+ * เอกสารการจ่ายเงิน (14 ธ.ค. 2026) — สลิปโอน · ใบสำคัญจ่าย · รายงานเงินสดรับ-จ่าย
+ * ============================================================ */
+var PAYD=null, PAYF='all';
+function payRange(){ return { from:document.getElementById('aFrom').value, to:document.getElementById('aTo').value }; }
+function loadPayDocs(){ var box=document.getElementById('payDocsBox'); if(!box) return; box.innerHTML='<div class="card"><div class="mini">กำลังโหลดเอกสารการจ่ายเงิน…</div></div>';
+  api('payDocs',payRange()).then(function(r){ if(!r||!r.ok){ box.innerHTML='<div class="card"><div class="empty">'+esc((r&&r.message)||'โหลดไม่สำเร็จ')+'</div></div>'; return; } PAYD=r.data; renderPayDocs(); })
+  .catch(function(){ box.innerHTML='<div class="card"><div class="empty">เชื่อมต่อไม่สำเร็จ</div></div>'; }); }
+function payFilter(f){ PAYF=f; renderPayDocs(); }
+function renderPayDocs(){ var d=PAYD, box=document.getElementById('payDocsBox'); if(!d||!box) return;
+  var list=d.docs.filter(function(o){ return PAYF==='all' || (PAYF==='none'?!o.slips.length:o.kind===PAYF); });
+  var chip=function(k,t){ return '<button class="fchip'+(PAYF===k?' on':'')+'" onclick="payFilter(\''+k+'\')">'+t+'</button>'; };
+  var h='<div class="card" id="payDocsCard"><h2>🧾 เอกสารการจ่ายเงิน <span class="mini" style="margin:0">สลิปโอน · ใบสำคัญจ่าย</span></h2>'+
+    '<div class="tiles">'+tile('จ่ายออกทั้งหมด','฿'+fmt(d.total),'<span class="mini" style="margin:0">'+d.count+' รายการ</span>')+
+      tile('ยังไม่มีหลักฐาน',(d.missing?('<span style="color:var(--warn)">'+d.missing+'</span>'):'0')+' <span style="font-size:13px;color:var(--faint)">รายการ</span>','<span class="mini" style="margin:0">฿'+fmt(d.missingAmount)+' · แนบสลิปย้อนหลังได้</span>')+'</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">'+chip('all','ทั้งหมด')+chip('RC','ซื้อผม')+chip('EX','ค่าใช้จ่าย')+chip('PO','ค่ามือช่าง')+chip('none','⚠ ยังไม่มีสลิป')+'</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="cmbtn" onclick="printVouchers(null)">🖨 พิมพ์ใบสำคัญจ่ายทั้งหมดในช่วงนี้ ('+list.length+')</button>'+
+      '<button class="cmbtn" onclick="exportCashReport()">⬇ รายงานเงินสดรับ-จ่าย (Excel)</button></div>';
+  h+=list.length?list.map(payDocRow).join(''):'<div class="mini">ไม่มีรายการ</div>';
+  box.innerHTML=h+'<div class="mini" style="margin:10px 0 0">ไม่มีใบเสร็จจากผู้ขาย → แนบสลิปโอน + พิมพ์ใบสำคัญจ่ายเก็บเข้าแฟ้ม · ข้อมูลผู้รับเงินไม่บังคับ · ใช้ประกอบการยื่นภาษีตามที่นักบัญชีแนะนำ</div></div>'; }
+function payDocRow(o){ var id=esc(o.ref);
+  var sl=o.slips.length?o.slips.map(function(x,i){ return '<button class="cmbtn" onclick="viewSlip(\''+esc(x.file_id)+'\',\''+id+'\')">📎 '+(i+1)+'</button><button class="cmbtn no" title="เอาสลิปนี้ออก" onclick="payRmSlip(\''+esc(x.slip_id)+'\')">✕</button>'; }).join('')
+    :'<span class="cmwait">⚠ ยังไม่มีสลิป</span>';
+  return '<div class="cmrow paydoc" id="pd-'+id+'"><div class="cmit"><span class="cmkind">'+esc(o.kind_label)+'</span> <span class="cmtitle">'+esc(o.desc)+'</span>'+
+      '<div class="cmsp">'+esc(dTH(o.date))+' · '+esc(o.ref)+(o.voucher_no?(' · '+esc(o.voucher_no)):'')+(o.payee?(' · จ่ายให้ '+esc(o.payee)):'')+(o.payee_bank?(' · '+esc(o.payee_bank)):'')+' · '+esc(o.pay_method)+'</div></div>'+
+    '<div class="cmright"><div class="cmc"><b>฿'+fmt(o.amount)+'</b></div><div class="cmc">'+sl+'</div>'+
+      '<div class="cmc"><label class="cmbtn" style="cursor:pointer">+ แนบสลิป<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="payAttach(\''+id+'\',this)"></label>'+
+      '<button class="cmbtn" onclick="payEdit(\''+id+'\')">✎ ผู้รับเงิน</button><button class="cmbtn" onclick="printVouchers([\''+id+'\'])">🖨</button>'+
+      (o.kind==='PO'?'<button class="cmbtn no" onclick="poCancel(\''+id+'\')">ยกเลิกการจ่าย</button>':'')+'</div></div></div>'; }
+function readAsDataUrl(f){ return new Promise(function(res,rej){ var fr=new FileReader(); fr.onload=function(){ res(fr.result); }; fr.onerror=rej; fr.readAsDataURL(f); }); }
+function payAttach(ref,inp){ var fs=[].slice.call(inp.files||[]); if(!fs.length) return; toast('กำลังแนบสลิป '+fs.length+' ไฟล์…');
+  var ok=0; fs.reduce(function(pr,f){ return pr.then(function(){ return readAsDataUrl(f).then(function(u){ return api('attachPaySlip',{ref:ref,dataUrl:u}); })
+    .then(function(r){ if(r&&r.ok) ok++; else toast((r&&r.message)||'แนบไม่สำเร็จ',1); }); }); },Promise.resolve())
+  .then(function(){ if(ok) toast('แนบสลิปแล้ว '+ok+' ไฟล์'); loadPayDocs(); }).catch(function(){ toast('แนบไม่สำเร็จ',1); }); }
+function payRmSlip(sid){ if(!confirm('เอาสลิปนี้ออกจากรายการ? (รูปยังเก็บใน Drive)')) return;
+  api('removePaySlip',{slip_id:sid}).then(function(r){ if(r&&r.ok){ toast('เอาสลิปออกแล้ว'); loadPayDocs(); } else toast((r&&r.message)||'ไม่สำเร็จ',1); }); }
+function payEdit(ref){ var o=(PAYD.docs||[]).filter(function(x){ return x.ref===ref; })[0]; if(!o) return; var el=document.getElementById('pd-'+ref);
+  el.innerHTML='<div style="flex:1"><div class="mini" style="margin:0 0 6px">ผู้รับเงิน · '+esc(ref)+' · ไม่บังคับ — ใส่เท่าที่รู้ (ชื่อเฟซบุ๊ก/ชื่อบัญชีในสลิป)</div>'+
+    '<div class="row2"><div><label class="lbl">ผู้รับเงิน</label><input class="in pe-n" value="'+esc(o.payee)+'"'+(o.kind==='PO'?' disabled':'')+'></div>'+
+    '<div><label class="lbl">ธนาคาร / เลขบัญชี 4 ตัวท้าย</label><input class="in pe-b" value="'+esc(o.payee_bank)+'" placeholder="เช่น กสิกร x1234"></div></div>'+
+    '<div class="row2" style="margin-top:6px"><div><label class="lbl">วิธีจ่าย</label><select class="in pe-m"><option'+(o.pay_method==='โอน'?' selected':'')+'>โอน</option><option'+(o.pay_method==='เงินสด'?' selected':'')+'>เงินสด</option></select></div><div></div></div>'+
+    '<div style="margin-top:8px"><button class="cmbtn ok" onclick="paySave(\''+esc(ref)+'\')">บันทึก</button><button class="cmbtn" onclick="renderPayDocs()">ยกเลิก</button></div></div>'; }
+function paySave(ref){ var el=document.getElementById('pd-'+ref);
+  api('setPayee',{ref:ref,payee:el.querySelector('.pe-n').value,payee_bank:el.querySelector('.pe-b').value,pay_method:el.querySelector('.pe-m').value})
+  .then(function(r){ if(r&&r.ok){ toast('บันทึกแล้ว'); loadPayDocs(); } else toast((r&&r.message)||'ไม่สำเร็จ',1); }); }
+/* พิมพ์ใบสำคัญจ่าย — A4 ใบละหน้า: ใบสำคัญจ่ายครึ่งบน · สลิปโอนครึ่งล่าง (เจ้าของร้านเลือก 14 ธ.ค. 2026) */
+function printVouchers(refs){ if(!refs) refs=((PAYD&&PAYD.docs)||[]).filter(function(o){ return PAYF==='all' || (PAYF==='none'?!o.slips.length:o.kind===PAYF); }).map(function(o){ return o.ref; });
+  if(!refs.length){ toast('ไม่มีรายการให้พิมพ์',1); return; }
+  var w=window.open('','_blank'); if(!w){ toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — อนุญาตป๊อปอัปแล้วลองใหม่',1); return; }
+  w.document.write('<p style="font-family:sans-serif">กำลังเตรียมใบสำคัญจ่าย '+refs.length+' ใบ…</p>');
+  api('voucherData',{refs:refs}).then(function(r){ if(!r||!r.ok){ w.document.body.innerHTML='โหลดไม่สำเร็จ'; return; }
+    var H=r.data.header, docs=r.data.docs, imgs={}, ids=[]; docs.forEach(function(d){ d.slips.forEach(function(x){ ids.push(x.file_id); }); });
+    return ids.reduce(function(pr,fid){ return pr.then(function(){ return api('getSlip',{file_id:fid}).then(function(x){ if(x&&x.ok) imgs[fid]=x.data; }).catch(function(){}); }); },Promise.resolve())
+      .then(function(){ w.document.open(); w.document.write(voucherHtml(H,docs,imgs)); w.document.close(); setTimeout(function(){ w.focus(); w.print(); },600); loadPayDocs(); }); })
+  .catch(function(){ w.document.body.innerHTML='เชื่อมต่อไม่สำเร็จ'; }); }
+function voucherHtml(H,docs,imgs){ var e=function(t){ return esc(t==null?'':String(t)); };
+  var css='@page{size:A4;margin:12mm}body{font-family:"Sarabun","Prompt",sans-serif;color:#111;margin:0}.pg{page-break-after:always;height:270mm;display:flex;flex-direction:column}'+
+    '.pg:last-child{page-break-after:auto}.vh{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:6px}.vh h1{font-size:22px;margin:0}'+
+    '.sm{font-size:12px;color:#444;line-height:1.5}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}td,th{border:1px solid #999;padding:6px 8px;vertical-align:top}'+
+    'th{background:#f2f2f2;text-align:left;width:22%}.amt{text-align:right;font-weight:700}.sig{display:flex;justify-content:space-between;margin-top:24px;font-size:13px}'+
+    '.sig div{width:45%;text-align:center}.ln{border-bottom:1px dotted #333;height:34px;margin-bottom:4px}.slip{flex:1;border-top:1px dashed #999;margin-top:14px;padding-top:8px;display:flex;gap:8px;justify-content:center;align-items:flex-start;overflow:hidden}'+
+    '.slip img{max-height:118mm;max-width:100%;object-fit:contain;border:1px solid #ddd}.ns{color:#b00;font-size:13px}';
+  var who=(H.ownerName?e(H.ownerName)+' · ':'')+e(H.shopName);
+  var pages=docs.map(function(d){ var sl=d.slips.map(function(x){ var im=imgs[x.file_id]; if(!im) return '<div class="ns">เปิดรูปสลิปไม่ได้ ('+e(x.file_id)+')</div>';
+      return /pdf/.test(im.mime)?'<div class="sm">สลิปเป็นไฟล์ PDF — พิมพ์แยกจาก Google Drive</div>':'<img src="'+im.dataUrl+'">'; }).join('');
+    return '<div class="pg"><div class="vh"><div><h1>ใบสำคัญจ่าย</h1><div class="sm">'+who+(H.ownerAddress?('<br>'+e(H.ownerAddress)):'')+(H.ownerTaxId?('<br>เลขประจำตัวผู้เสียภาษี '+e(H.ownerTaxId)):'')+(H.phone?(' · โทร '+e(H.phone)):'')+'</div></div>'+
+      '<div class="sm" style="text-align:right">เลขที่ <b style="font-size:15px;color:#111">'+e(d.voucher_no)+'</b><br>วันที่ '+e(dTH(d.date))+'<br>อ้างอิง '+e(d.ref)+'</div></div>'+
+      '<table><tr><th>จ่ายให้</th><td>'+(e(d.payee)||'—')+(d.payee_bank?(' · '+e(d.payee_bank)):'')+'</td></tr>'+
+      '<tr><th>รายการ</th><td>'+e(d.kind_label)+' · '+e(d.desc)+'</td></tr>'+
+      '<tr><th>จำนวนเงิน</th><td class="amt">'+fmt(d.amount)+'.00 บาท<br><span style="font-weight:400">('+e(d.amount_text)+')</span></td></tr>'+
+      '<tr><th>วิธีจ่าย</th><td>'+e(d.pay_method)+(d.slips.length?' · แนบหลักฐานการโอนเงิน '+d.slips.length+' ภาพ':' · <span class="ns">ยังไม่มีหลักฐานการโอน</span>')+'</td></tr>'+
+      '<tr><th>หมายเหตุ</th><td>ผู้รับเงินไม่ออกใบเสร็จรับเงิน — ใช้ใบสำคัญจ่ายนี้พร้อมหลักฐานการโอนเงินแทน'+(d.note?(' · '+e(d.note)):'')+'</td></tr></table>'+
+      '<div class="sig"><div><div class="ln"></div>ผู้จ่ายเงิน / ผู้อนุมัติ</div><div><div class="ln"></div>ผู้รับเงิน (ถ้าลงชื่อได้)</div></div>'+
+      '<div class="slip">'+(sl||'<div class="ns">ไม่มีสลิปแนบ</div>')+'</div></div>'; }).join('');
+  return '<!doctype html><html><head><meta charset="utf-8"><title>ใบสำคัญจ่าย</title><style>'+css+'</style></head><body>'+pages+'</body></html>'; }
+function exportCashReport(){ var rg=payRange();
+  api('cashReport',rg).then(function(r){ if(!r||!r.ok){ toast((r&&r.message)||'โหลดไม่สำเร็จ',1); return; } var d=r.data;
+    withXLSX(function(){ var wb=XLSX.utils.book_new();
+      var a=[['รายงานเงินสดรับ-จ่าย'],['ช่วงวันที่',d.range.from+' ถึง '+d.range.to],['ชื่อ-นามสกุล ผู้ประกอบการ',''],['เลขประจำตัวผู้เสียภาษีอากร',''],[],['วัน เดือน ปี','รายการ','รายรับ','รายจ่าย','เลขที่เอกสาร','ลิงก์สลิป']];
+      d.rows.forEach(function(x){ a.push([x.date,x.desc,x.income||'',x.expense||'',x.doc,x.link]); });
+      a.push([],['รวม','',d.income,d.expense],['รายรับ − รายจ่าย','',d.net]);
+      var ws=XLSX.utils.aoa_to_sheet(a); ws['!cols']=[{wch:12},{wch:70},{wch:12},{wch:12},{wch:22},{wch:40}];
+      XLSX.utils.book_append_sheet(wb,ws,'เงินสดรับ-จ่าย');
+      XLSX.writeFile(wb,'House265-รายงานเงินสดรับจ่าย_'+d.range.from+'_ถึง_'+d.range.to+'.xlsx'); toast('ดาวน์โหลดรายงานแล้ว ('+d.rows.length+' แถว)'); }); })
+  .catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
+/* ---------- จ่ายค่ามือช่าง ---------- */
+function poOpen(){ var box=document.getElementById('poBox'), r=cmRange();
+  var opts='<option value="">— เลือกช่าง —</option>'+cmTechNames().map(function(n){ return '<option>'+esc(n)+'</option>'; }).join('');
+  box.innerHTML='<div class="card" style="margin-top:10px;background:var(--bg2,rgba(255,255,255,.02))"><div class="mini" style="margin:0 0 6px">จ่ายค่ามือ · รวมรายการที่ <b>ยืนยันแล้ว</b> และยังไม่จ่าย · '+esc(r.from)+' ถึง '+esc(r.to.slice(0,7))+'</div>'+
+    '<div class="row2"><div><label class="lbl">ช่าง</label><select class="in" id="poTech" onchange="poPreview()">'+opts+'</select></div>'+
+    '<div><label class="lbl">วันที่จ่าย</label><input type="date" class="in" id="poDate" value="'+iso(new Date())+'"></div></div>'+
+    '<div class="row2" style="margin-top:6px"><div><label class="lbl">บัญชีช่าง (ไม่บังคับ)</label><input class="in" id="poBank" placeholder="เช่น กสิกร x1234"></div>'+
+    '<div><label class="lbl">สลิปโอน (แนบทีหลังได้)</label><input type="file" class="in" id="poSlip" accept="image/*,application/pdf"></div></div>'+
+    '<div id="poPrev" class="mini" style="margin:8px 0">เลือกช่างเพื่อดูยอด</div>'+
+    '<div><button class="cmbtn ok" id="poSave" onclick="poSave()" disabled>บันทึกจ่าย</button><button class="cmbtn" onclick="document.getElementById(\'poBox\').innerHTML=\'\'">ปิด</button></div></div>'; }
+function poPreview(){ var t=document.getElementById('poTech').value, el=document.getElementById('poPrev'), b=document.getElementById('poSave'); b.disabled=true;
+  if(!t){ el.innerHTML='เลือกช่างเพื่อดูยอด'; return; } el.innerHTML='กำลังรวมยอด…';
+  api('payoutPreview',Object.assign({tech:t},cmRange())).then(function(r){ if(!r||!r.ok){ el.innerHTML=esc((r&&r.message)||'โหลดไม่สำเร็จ'); return; }
+    var d=r.data; if(!d.items.length){ el.innerHTML='ไม่มีค่ามือที่ยืนยันแล้วและยังไม่จ่ายของ '+esc(t)+' ในเดือนนี้'; return; }
+    el.innerHTML='<b style="font-size:15px">฿'+fmt(d.total)+'</b> · '+d.items.length+' รายการ<div class="cmsp">'+d.items.map(function(x){ return esc(x.date.slice(5))+' '+esc(x.sale_id)+' '+esc(x.item)+' ฿'+fmt(x.amount); }).join(' · ')+'</div>';
+    b.disabled=false; }); }
+function poSave(){ var t=document.getElementById('poTech').value, b=document.getElementById('poSave'), f=(document.getElementById('poSlip').files||[])[0];
+  if(!t) return; b.disabled=true;
+  api('createPayout',Object.assign({tech:t,date:document.getElementById('poDate').value,payee_bank:document.getElementById('poBank').value},cmRange())).then(function(r){
+    if(!r||!r.ok){ b.disabled=false; toast((r&&r.message)||'ไม่สำเร็จ',1); return; }
+    var id=r.data.payout_id, done=function(){ toast('บันทึกจ่ายแล้ว ฿'+fmt(r.data.total)+' · '+r.data.voucher_no); document.getElementById('poBox').innerHTML=''; loadCommissions(); };
+    if(!f){ done(); return; }
+    readAsDataUrl(f).then(function(u){ return api('attachPaySlip',{ref:id,dataUrl:u}); }).then(done).catch(done); }).catch(function(){ b.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
+function poCancel(id){ if(!confirm('ยกเลิกการจ่าย '+id+'? ค่ามือทุกรายการในรอบนี้จะกลับเป็น "ยืนยันแล้ว" (สลิปยังเก็บไว้)')) return;
+  api('cancelPayout',{payout_id:id}).then(function(r){ if(r&&r.ok){ toast('ยกเลิกการจ่ายแล้ว · คืนค่ามือ '+r.data.restored+' รายการ'); loadPayDocs(); if(document.getElementById('commList')) loadCommissions(); }
+    else toast((r&&r.message)||'ไม่สำเร็จ',1); }); }
 function withXLSX(fn){
   if(typeof XLSX!=='undefined'){ fn(); return; }
   toast('กำลังเตรียมไฟล์ Excel…');
