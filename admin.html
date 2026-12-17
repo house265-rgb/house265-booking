@@ -320,6 +320,8 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .perfrow .pr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .chev2{color:var(--gold-soft);font-size:18px;font-weight:700;margin-left:2px}
 .cmwait{font-size:10px;font-weight:600;border-radius:999px;padding:0 6px;margin-left:3px;color:#d9b45a;background:rgba(217,180,90,.14)}
+.cmsplit:empty{display:none}.cms-mode{display:flex;flex-direction:column;gap:6px;padding-top:4px;font-size:13.5px}.cms-mode label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.cms-lines{display:flex;flex-direction:column;gap:6px;margin-top:10px}.cms-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 .cmbtn{border:1px solid var(--line);background:var(--bg2);color:var(--fg);border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;margin-left:6px;cursor:pointer}
 .cmbtn.ok{border-color:rgba(121,192,138,.5);color:var(--ok)}.cmbtn.no{border-color:rgba(217,138,138,.5);color:var(--crit)}
 .cmbtn:active{transform:scale(.96)}
@@ -560,7 +562,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P151-STOCKUNIT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P152-CMSPLIT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -1659,6 +1661,8 @@ function cmCommRow(c){
     ? '<button class="cmbtn ok" onclick="cmSet(\''+c.commission_id+'\',\'ยืนยันแล้ว\')">ยืนยัน</button><button class="cmbtn no" onclick="cmSet(\''+c.commission_id+'\',\'ปฏิเสธ\')">ปฏิเสธ</button>'
     : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
   if(c.status!=='ยกเลิก') act+='<button class="cmbtn" onclick="cmEdit(\''+c.commission_id+'\')">✎ แก้</button>';
+  /* + ช่าง (17 ธ.ค. 2026): แบ่งค่ามือบรรทัดนี้ให้ช่างอีกคน — ลืมใส่ช่างคนที่สองตอนปิดบิล ไม่ต้องยกเลิกบิล */
+  if(c.status!=='ยกเลิก' && c.status!=='ปฏิเสธ') act+='<button class="cmbtn" onclick="cmSplitOpen(\''+esc(c.sale_id)+'\',\''+c.commission_id+'\')">+ ช่าง</button>';
   /* จ่ายแล้ว (14 ธ.ค. 2026) — แก้ไม่ได้จนกว่าจะยกเลิกการจ่าย (ปุ่มอยู่ที่รายการจ่ายค่ามือ) */
   if(c.status==='จ่ายแล้ว') act='<span class="mini" style="margin:0">'+esc(c.payout_id||'')+'</span>';
   return '<div class="cmc" id="cmrow-'+c.commission_id+'"><div class="cmcw"><b>฿'+fmt(c.amount)+'</b> '+esc(c.tech)+
@@ -1676,9 +1680,10 @@ function cmBillCard(sid,comms,items,bill){
       (bk&&bk.spec?('<div class="cmspec">'+esc(bk.spec)+'</div>'):'')+
       '<div class="mini" style="margin:2px 0 0">บิล '+esc(sid)+(bill.time?(' · ปิดบิล '+esc(bill.time)):'')+(bill.total!=null&&bill.total!==''?(' · ยอด ฿'+fmt(bill.total)):'')+'</div></div>'+
     '<div class="cmhdr">'+(pend?('<button class="cmbtn ok" onclick="cmApproveBill(\''+esc(sid)+'\','+pend+')">✓ ยืนยันทั้งบิล ('+pend+')</button>'):'')+
-      '<button class="cmbtn no" onclick="voidSaleFlow(\''+esc(sid)+'\')">ยกเลิกบิล</button></div></div>';
+      '<button class="cmbtn" onclick="cmSplitOpen(\''+esc(sid)+'\')">+ เพิ่มช่าง</button>'+
+      '<button class="cmbtn no" onclick="voidSaleFlow(\''+esc(sid)+'\')">ยกเลิกบิล</button></div></div><div class="cmsplit" id="cmsplit-'+esc(sid)+'"></div>';
   /* ตาราง: ทุกบรรทัดของบิล + ค่ามือของบรรทัดนั้น (ช่าง 2 คนแบ่งงานเดียว = บรรทัดเดียว ค่ามือ 2 แถว) */
-  var used={}, rowsHtml=items.map(function(it){
+  var used={}, split=[], rowsHtml=items.map(function(it){
     var mine=comms.filter(function(c){ return !used[c.commission_id] && it.sale_item_id && c.sale_item_id===it.sale_item_id; });
     /* ค่ามือเก่า (ก่อนมี sale_item_id) — จับคู่ด้วยชื่องานในบิล ถ้าบรรทัดนี้มีค่ามือแต่ยังไม่มีแถวไหนผูก */
     if(!mine.length && it.comm>0) mine=comms.filter(function(c){ return !used[c.commission_id] && !c.sale_item_id && String(c.item||'').trim()===String(it.name||'').trim(); });
@@ -1688,10 +1693,14 @@ function cmBillCard(sid,comms,items,bill){
     var add=(it.sale_item_id&&!live.length)?{sid:sid,iid:it.sale_item_id,suggest:it.suggest||0,title:it.kind+' '+it.title}:null;
     var fac=(it.line_type==='comb'&&it.sale_item_id&&live.length)?{sid:sid,iid:it.sale_item_id,factory:it.factory||0,title:it.kind+' '+it.title,
       paid:live.filter(function(c){ return c.status==='ยืนยันแล้ว'; }).reduce(function(a,c){ return a+c.amount; },0)}:null;
+    if(live.length && !live.some(function(c){ return c.status==='จ่ายแล้ว'; }))
+      split.push({ id:live[0].commission_id, all:live.map(function(c){ return c.commission_id; }), label:it.kind+' '+it.title+(it.qty_label?(' · '+it.qty_label):''), techs:live.map(function(c){ return c.tech+' ฿'+fmt(c.amount); }).join(' + ') });
     return cmItemRow(it.kind, it.title, it.qty_label, it.spec, it.amount, mine, it.comm>0, add, fac); }).join('');
   /* ค่ามือที่ไม่ผูกกับบรรทัด (ข้อมูลเก่าก่อนมี sale_item_id) — ยังต้องเห็นและกดได้ */
   rowsHtml+=comms.filter(function(c){ return !used[c.commission_id]; }).map(function(c){
+    if(c.status!=='ยกเลิก' && c.status!=='ปฏิเสธ' && c.status!=='จ่ายแล้ว') split.push({ id:c.commission_id, all:[c.commission_id], label:c.item, techs:c.tech+' ฿'+fmt(c.amount) });
     return cmItemRow('', c.item, c.qty_label, '', null, [c], true); }).join('');
+  CMSPLIT[sid]=split;
   var byTech={}, tot=0; comms.forEach(function(c){ if(c.status==='ปฏิเสธ'||c.status==='ยกเลิก') return; tot+=c.amount; byTech[c.tech]=(byTech[c.tech]||0)+c.amount; });
   var foot='<div class="cmfoot">รวมค่ามือบิลนี้ <b>฿'+fmt(tot)+'</b>'+(Object.keys(byTech).length?(' · '+Object.keys(byTech).map(function(t){ return esc(t)+' ฿'+fmt(byTech[t]); }).join(' · ')):'')+'</div>';
   return '<div class="billgrp">'+head+'<div class="cmtbl">'+rowsHtml+'</div>'+foot+'</div>'; }
@@ -1733,6 +1742,32 @@ function cmAddSave(btn){ var box=btn.closest('.cmadd'), t=box.querySelector('.cm
   btn.disabled=true;
   api('addCommission',{sale_id:btn.dataset.sid,sale_item_id:btn.dataset.iid,tech:t,amount:a}).then(function(r){ btn.disabled=false;
     if(r&&r.ok){ toast('เพิ่มค่ามือแล้ว'+(r.data&&r.data.comb_moved?' · ย้ายต้นทุนโรงงานเป็นค่ามือช่างแล้ว':'')); loadCommissions(); }
+    else toast((r&&r.message)||'ไม่สำเร็จ',1); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
+/* + เพิ่มช่างแบ่งค่ามือ (17 ธ.ค. 2026) — เคสจริง BK000239: ช่าง 2 คนหาร 50/50 แต่แคชเชียร์ลืมใส่ช่างคนที่สอง
+ *   ปุ่มหัวการ์ด = เลือกได้หลายบรรทัดในบิล (ติ๊กไว้ทุกบรรทัด) · ปุ่ม + ช่าง ที่แถว = บรรทัดนั้นบรรทัดเดียว
+ *   ตัวเลขแบ่งคิดที่เซิร์ฟเวอร์ (splitCommission_) — หน้าเว็บไม่คำนวณเอง · ยอดรวมของบรรทัดไม่เปลี่ยน กำไรไม่เปลี่ยน */
+var CMSPLIT={};
+function cmSplitOpen(sid,onlyId){ var box=document.getElementById('cmsplit-'+sid); if(!box) return;
+  var lines=(CMSPLIT[sid]||[]).filter(function(l){ return !onlyId || (l.all||[l.id]).indexOf(onlyId)>=0; });
+  if(!lines.length){ toast('ไม่มีบรรทัดที่แบ่งค่ามือได้ (ยังไม่มีค่ามือ หรือจ่ายเงินแล้ว)',1); return; }
+  var opts='<option value="">— เลือกช่าง —</option>'+cmTechNames().map(function(n){ return '<option>'+esc(n)+'</option>'; }).join('');
+  box.innerHTML='<div class="cmadd" style="margin:0 0 10px"><div class="mini" style="margin:0 0 8px"><b>เพิ่มช่างแบ่งค่ามือ</b> · ยอดรวมของแต่ละบรรทัดเท่าเดิม (กำไรไม่เปลี่ยน) · รายการที่ยืนยันแล้วจะกลับเป็น "รอยืนยัน"</div>'+
+    '<div class="row2"><div><label class="lbl">ช่างที่จะเพิ่ม</label><select class="in cms-t">'+opts+'</select></div>'+
+    '<div><label class="lbl">วิธีแบ่ง</label><div class="cms-mode">'+
+      '<label><input type="radio" name="cms-m-'+esc(sid)+'" value="even" checked> แบ่งเท่ากันทุกคน</label>'+
+      '<label><input type="radio" name="cms-m-'+esc(sid)+'" value="pct"> ช่างที่เพิ่มได้ <input type="number" class="in cms-p" min="1" max="99" value="50" style="width:72px;display:inline-block;padding:6px 8px"> %</label></div></div></div>'+
+    '<div class="cms-lines">'+lines.map(function(l){ return '<label class="cms-line"><input type="checkbox" class="cms-c" value="'+esc(l.id)+'" checked> <span>'+esc(l.label)+'</span> <span class="mini" style="margin:0">ตอนนี้: '+esc(l.techs)+'</span></label>'; }).join('')+'</div>'+
+    '<div style="margin-top:10px"><button class="cmbtn ok" onclick="cmSplitSave(\''+esc(sid)+'\',this)">บันทึกการแบ่ง</button><button class="cmbtn" onclick="cmSplitClose(\''+esc(sid)+'\')">ยกเลิก</button></div></div>';
+  box.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+function cmSplitClose(sid){ var box=document.getElementById('cmsplit-'+sid); if(box) box.innerHTML=''; }
+function cmSplitSave(sid,btn){ var box=document.getElementById('cmsplit-'+sid), t=box.querySelector('.cms-t').value;
+  var m=(box.querySelector('input[type=radio]:checked')||{}).value||'even', pc=Number(box.querySelector('.cms-p').value)||0;
+  var ids=[].slice.call(box.querySelectorAll('.cms-c:checked')).map(function(x){ return x.value; });
+  if(!t){ toast('เลือกช่างที่จะเพิ่มก่อน',1); return; } if(!ids.length){ toast('ติ๊กเลือกบรรทัดอย่างน้อย 1 บรรทัด',1); return; }
+  if(m==='pct' && !(pc>=1&&pc<=99)){ toast('สัดส่วนต้องอยู่ระหว่าง 1–99%',1); return; }
+  btn.disabled=true;
+  api('splitCommission',{tech:t,ids:ids,mode:m,pct:pc}).then(function(r){ btn.disabled=false;
+    if(r&&r.ok){ var d=r.data; toast('แบ่งค่ามือแล้ว '+d.done.length+' บรรทัด'+(d.reopened?(' · '+d.reopened+' รายการกลับเป็นรอยืนยัน'):'')+(d.skipped.length?(' · ข้าม: '+d.skipped.join(' · ')):''),d.skipped.length?1:0); loadCommissions(); }
     else toast((r&&r.message)||'ไม่สำเร็จ',1); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function cmApproveBill(sid,n){ if(!confirm('ยืนยันค่ามือที่รออยู่ทั้งบิล '+sid+' ('+n+' รายการ)?')) return;
   api('setCommStatus',{sale_id:sid,status:'ยืนยันแล้ว'}).then(function(r){ if(r&&r.ok){ toast('ยืนยันทั้งบิลแล้ว '+r.data.updated+' รายการ'); loadCommissions(); } else toast((r&&r.message)||'ไม่สำเร็จ',1); })
