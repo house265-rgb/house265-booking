@@ -254,7 +254,8 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .tbadge.off{color:var(--faint);opacity:.6}
 .tsrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
 .tschg{font-size:12px;color:var(--warn);margin-top:3px;line-height:1.45}
-.cmnote{font-size:11.5px;color:var(--warn);margin-top:3px;line-height:1.45;font-weight:400}
+.cmnote{font-size:12px;color:var(--warn);margin-top:3px;line-height:1.45;font-weight:400}
+.cmlinemsg{text-align:right;padding:2px 0 4px}
 .tsrow:last-child{border-bottom:0}
 /* ===== CHART TOOLKIT (ธีมทอง-ดำ · พาเลตต์ผ่าน validator) ===== */
 .vzax{font-size:9.5px;fill:#7c7265;font-family:'IBM Plex Mono',monospace}
@@ -573,7 +574,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P155-CMNOTEALL'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P156-CMMSG'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -763,8 +764,8 @@ function renderTechStats(d, box, withPicker){
   /* ---- ประวัติงาน ---- */
   h+='<div class="card" style="margin-top:12px"><div class="tsh">🧾 ประวัติงาน ('+d.history.length+')</div>'+
      (d.history.length?d.history.map(function(x){ var c=(x.status==='ยืนยันแล้ว')?'ok':((x.status==='ปฏิเสธ'||x.status==='ยกเลิก')?'cancel':'wait');
-        /* ค่ามือถูกปรับ/ยกเลิก/ปฏิเสธ → บอกช่างว่าเปลี่ยนอะไร + หมายเหตุของร้าน (17 ธ.ค. 2026) */
-        var chg=(x.changes||[]).map(function(m){ return '<div class="tschg">📝 '+esc(m)+'</div>'; }).join('');
+        /* 📝 ข้อความล่าสุดของงาน — เหมือนหน้ายืนยันค่ามือของร้านทุกตัวอักษร (17 ธ.ค. 2026) */
+        var chg=x.msg?('<div class="tschg">📝 '+esc(x.msg)+'</div>'):'';
         return '<div class="tsrow'+(chg?' haschg':'')+'"><span>'+esc(x.date)+' · '+esc(x.item)+' · '+esc(x.qty_label)+' <span class="sbadge '+c+'">'+esc(x.status)+'</span>'+chg+'</span><b>฿'+fmt(x.amount)+'</b></div>'; }).join(''):'<div class="vzempty">ยังไม่มีงานในเดือนนี้</div>')+'</div>';
   box.innerHTML=h;
 }
@@ -1675,11 +1676,9 @@ function cmCommRow(c){
     : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
   /* จ่ายแล้ว (14 ธ.ค. 2026) — แก้ไม่ได้จนกว่าจะยกเลิกการจ่าย (ปุ่มอยู่ที่รายการจ่ายค่ามือ) */
   if(c.status==='จ่ายแล้ว') act='<span class="mini" style="margin:0">'+esc(c.payout_id||'')+'</span>';
-  /* 📝 สิ่งที่ช่างเห็นในหน้าของตัวเอง (tech_note) — ทำไมค่ามือเปลี่ยน/ยกเลิก + หมายเหตุของร้าน · บันทึกภายใน (มีชื่อคนแก้) อยู่ใน tooltip */
-  var ch=String(c.tech_note||'').split(' | ').filter(function(x){ return x.trim(); });
   return '<div class="cmc" id="cmrow-'+c.commission_id+'"><div class="cmcw"><b>฿'+fmt(c.amount)+'</b> '+esc(c.tech)+
     (c.split_pct?(' <span class="mini" style="margin:0">'+fmt(c.split_pct)+'%</span>'):'')+' '+cmBadge(c.status)+
-    (ch.length?('<div class="cmnote"'+(c.note?(' title="บันทึกภายใน: '+esc(c.note)+'"'):'')+'>'+ch.map(function(x){ return '<div>📝 '+esc(x)+'</div>'; }).join('')+'</div>'):'')+'</div>'+
+'</div>'+
     '<div class="cmca">'+act+'</div></div>'; }
 function cmBillCard(sid,comms,items,bill){
   var bk=bill.booking, pend=comms.filter(function(c){ return c.status==='รอยืนยัน'; }).length;
@@ -1716,6 +1715,12 @@ function cmBillCard(sid,comms,items,bill){
   var byTech={}, tot=0; comms.forEach(function(c){ if(c.status==='ปฏิเสธ'||c.status==='ยกเลิก') return; tot+=c.amount; byTech[c.tech]=(byTech[c.tech]||0)+c.amount; });
   var foot='<div class="cmfoot">รวมค่ามือบิลนี้ <b>฿'+fmt(tot)+'</b>'+(Object.keys(byTech).length?(' · '+Object.keys(byTech).map(function(t){ return esc(t)+' ฿'+fmt(byTech[t]); }).join(' · ')):'')+'</div>';
   return '<div class="billgrp">'+head+'<div class="cmtbl">'+rowsHtml+'</div>'+foot+'</div>'; }
+/* 📝 ข้อความล่าสุดของงาน — บรรทัดเดียวใต้ชื่อช่างคนสุดท้าย · เหมือนที่ช่างเห็นในหน้าของตัวเองทุกตัวอักษร (เซิร์ฟเวอร์เขียน tech_msg เหมือนกันทุกคนในงาน)
+ *   ไม่แสดงครั้งก่อน ๆ (เจ้าของร้าน 17 ธ.ค.) · บันทึกภายใน (ใครแก้) ดูได้จาก tooltip */
+function cmLineMsg(comms){ var live=comms.filter(function(c){ return c.status!=='ยกเลิก' && c.status!=='ปฏิเสธ' && c.tech_msg; });
+  var src=live.length?live[live.length-1]:comms.filter(function(c){ return c.tech_msg; }).slice(-1)[0]; if(!src) return '';
+  var log=comms.map(function(c){ return c.note; }).filter(Boolean).join(' · ');
+  return '<div class="cmnote cmlinemsg"'+(log?(' title="บันทึกภายใน: '+esc(log)+'"'):'')+'>📝 '+esc(src.tech_msg)+'</div>'; }
 function cmItemRow(kind,title,qty,spec,amount,comms,hasComm,add,fac,ed){
   var left='<div class="cmit">'+(kind?('<span class="cmkind">'+esc(kind)+'</span> '):'')+'<span class="cmtitle">'+esc(title)+(qty?(' · '+esc(qty)):'')+'</span>'+
     (amount!=null?(' <span class="cmamt">฿'+fmt(amount)+'</span>'):'')+(spec?('<div class="cmsp">'+esc(spec)+'</div>'):'')+
@@ -1724,7 +1729,7 @@ function cmItemRow(kind,title,qty,spec,amount,comms,hasComm,add,fac,ed){
   var live=comms.filter(function(c){ return c.status!=='ยกเลิก'; });
   var right=(live.length?'':('<div class="cmc none">'+(hasComm?'— ยังไม่มีรายการค่ามือ':(kind==='ปั้นช่อ'?'— ส่งโรงงาน (ไม่มีค่ามือ)':'— ไม่มีค่ามือ'))+
     (add?(' <button class="cmbtn" onclick="cmAddOpen(this)" data-sid="'+esc(add.sid)+'" data-iid="'+esc(add.iid)+'" data-sg="'+(Number(add.suggest)||0)+'" data-t="'+esc(add.title)+'">+ เพิ่มค่ามือ</button>'):'')+'</div>'))+
-    comms.map(function(c){ return cmCommRow(c); }).join('');
+    comms.map(function(c){ return cmCommRow(c); }).join('')+cmLineMsg(comms);
   return '<div class="cmrow">'+left+'<div class="cmright">'+right+'</div></div>'+(ed?('<div class="cmsplit" id="cmed-'+esc(ed)+'"></div>'):''); }
 /* + เพิ่มค่ามือ (12 ธ.ค. 2026) — บรรทัดที่ยังไม่มีค่ามือ เช่น ปั้นช่อที่ช่างร้านปั้นแต่ตอนเปิดบิลลืมเลือกช่าง
  * ยอดเริ่มต้น = สูตรเดียวกับตอนปิดบิล (เซิร์ฟเวอร์คิดมาให้ใน suggest) แก้ได้ · ปั้นช่อจะย้ายต้นทุนโรงงานมาเป็นค่ามือช่าง */
