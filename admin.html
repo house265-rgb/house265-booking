@@ -253,6 +253,8 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .tbadge.on{border-color:var(--gold-dim);color:var(--gold-soft);background:var(--gold-ghost)}
 .tbadge.off{color:var(--faint);opacity:.6}
 .tsrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.tschg{font-size:12px;color:var(--warn);margin-top:3px;line-height:1.45}
+.cmnote{font-size:11.5px;color:var(--warn);margin-top:3px;line-height:1.45;font-weight:400}
 .tsrow:last-child{border-bottom:0}
 /* ===== CHART TOOLKIT (ธีมทอง-ดำ · พาเลตต์ผ่าน validator) ===== */
 .vzax{font-size:9.5px;fill:#7c7265;font-family:'IBM Plex Mono',monospace}
@@ -571,7 +573,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P153-CMEDIT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P154-CMNOTE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -761,7 +763,9 @@ function renderTechStats(d, box, withPicker){
   /* ---- ประวัติงาน ---- */
   h+='<div class="card" style="margin-top:12px"><div class="tsh">🧾 ประวัติงาน ('+d.history.length+')</div>'+
      (d.history.length?d.history.map(function(x){ var c=(x.status==='ยืนยันแล้ว')?'ok':((x.status==='ปฏิเสธ'||x.status==='ยกเลิก')?'cancel':'wait');
-        return '<div class="tsrow"><span>'+esc(x.date)+' · '+esc(x.item)+' · '+esc(x.qty_label)+' <span class="sbadge '+c+'">'+esc(x.status)+'</span></span><b>฿'+fmt(x.amount)+'</b></div>'; }).join(''):'<div class="vzempty">ยังไม่มีงานในเดือนนี้</div>')+'</div>';
+        /* ค่ามือถูกปรับ/ยกเลิก/ปฏิเสธ → บอกช่างว่าเปลี่ยนอะไร + หมายเหตุของร้าน (17 ธ.ค. 2026) */
+        var chg=(x.changes||[]).map(function(m){ return '<div class="tschg">📝 '+esc(m)+'</div>'; }).join('');
+        return '<div class="tsrow'+(chg?' haschg':'')+'"><span>'+esc(x.date)+' · '+esc(x.item)+' · '+esc(x.qty_label)+' <span class="sbadge '+c+'">'+esc(x.status)+'</span>'+chg+'</span><b>฿'+fmt(x.amount)+'</b></div>'; }).join(''):'<div class="vzempty">ยังไม่มีงานในเดือนนี้</div>')+'</div>';
   box.innerHTML=h;
 }
 function setTab(t){ TAB=t; ['dash','queue','tech','acct','settings'].forEach(function(x){ document.getElementById('pane'+cap(x)).classList.toggle('hide',x!==t); });
@@ -1671,8 +1675,11 @@ function cmCommRow(c){
     : (c.status==='ยกเลิก' ? '' : '<button class="cmbtn" onclick="cmSet(\''+c.commission_id+'\',\'รอยืนยัน\')">คืนเป็นรอ</button>');
   /* จ่ายแล้ว (14 ธ.ค. 2026) — แก้ไม่ได้จนกว่าจะยกเลิกการจ่าย (ปุ่มอยู่ที่รายการจ่ายค่ามือ) */
   if(c.status==='จ่ายแล้ว') act='<span class="mini" style="margin:0">'+esc(c.payout_id||'')+'</span>';
+  /* 📝 สิ่งที่ช่างเห็นในหน้าของตัวเอง (tech_note) — ทำไมค่ามือเปลี่ยน/ยกเลิก + หมายเหตุของร้าน · บันทึกภายใน (มีชื่อคนแก้) อยู่ใน tooltip */
+  var ch=String(c.tech_note||'').split(' | ').filter(function(x){ return x.trim(); });
   return '<div class="cmc" id="cmrow-'+c.commission_id+'"><div class="cmcw"><b>฿'+fmt(c.amount)+'</b> '+esc(c.tech)+
-    (c.split_pct?(' <span class="mini" style="margin:0">'+fmt(c.split_pct)+'%</span>'):'')+' '+cmBadge(c.status)+'</div>'+
+    (c.split_pct?(' <span class="mini" style="margin:0">'+fmt(c.split_pct)+'%</span>'):'')+' '+cmBadge(c.status)+
+    (ch.length?('<div class="cmnote"'+(c.note?(' title="บันทึกภายใน: '+esc(c.note)+'"'):'')+'>'+ch.map(function(x){ return '<div>📝 '+esc(x)+'</div>'; }).join('')+'</div>'):'')+'</div>'+
     '<div class="cmca">'+act+'</div></div>'; }
 function cmBillCard(sid,comms,items,bill){
   var bk=bill.booking, pend=comms.filter(function(c){ return c.status==='รอยืนยัน'; }).length;
@@ -1730,23 +1737,25 @@ function cmAddOpen(btn){ var box=btn.parentNode, d=btn.dataset;
     (/^ปั้นช่อ/.test(d.t)?' <span style="color:var(--warn)">(ช่างร้านปั้น — ต้นทุนโรงงานของบรรทัดนี้จะถูกย้ายมาเป็นค่ามือช่าง)</span>':'')+'</div>'+
     '<div class="row2"><div><label class="lbl">ช่าง</label><select class="in cma-t">'+opts+'</select></div>'+
     '<div><label class="lbl">ค่ามือ (฿)</label><input type="number" class="in cma-a" min="1" value="'+(Number(d.sg)>0?Number(d.sg):'')+'"></div></div>'+
+    '<div style="margin-top:8px"><label class="lbl">หมายเหตุถึงช่าง (ไม่บังคับ) — ช่างเห็นในหน้าของตัวเอง</label><input class="in cma-n" maxlength="200" placeholder="เช่น ตอนปิดบิลลืมเลือกช่าง"></div>'+
     '<div style="margin-top:8px"><button class="cmbtn ok" onclick="cmAddSave(this)" data-sid="'+esc(d.sid)+'" data-iid="'+esc(d.iid)+'">บันทึก</button><button class="cmbtn" onclick="loadCommissions()">ยกเลิก</button></div></div>'; }
 /* ↩ ปั้นช่อ: ช่างร้าน → ส่งโรงงาน — ค่ามือของบรรทัดนี้ถูกยกเลิก ต้นทุนโรงงานกลับมา (แก้ยอดได้) · กลับเป็นช่างร้านด้วย + เพิ่มค่ามือ */
 function cmFacOpen(btn){ var d=btn.dataset, box=btn.parentNode, paid=Number(d.paid)||0;
   box.className='cmadd'; box.innerHTML='<div class="mini" style="margin:4px 0 6px">เปลี่ยนเป็นส่งโรงงาน · '+esc(d.t)+' — ค่ามือช่างของบรรทัดนี้จะถูก<b>ยกเลิก</b> และกลับไปเป็นต้นทุนส่งโรงงาน</div>'+
     (paid?('<div class="mini" style="margin:0 0 6px;color:var(--warn)">⚠ มีค่ามือที่ยืนยันแล้ว ฿'+fmt(paid)+' — ถ้าจ่ายช่างไปแล้วต้องเรียกคืนเอง</div>'):'')+
     '<div class="row2"><div><label class="lbl">ต้นทุนส่งโรงงาน (฿)</label><input type="number" class="in cmf-c" min="0" value="'+(Number(d.f)||0)+'"></div><div></div></div>'+
+    '<div style="margin-top:8px"><label class="lbl">หมายเหตุถึงช่าง (ไม่บังคับ) — ช่างเห็นในหน้าของตัวเอง</label><input class="in cmf-n" maxlength="200" placeholder="เช่น งานนี้ส่งโรงงานปั้น ไม่ได้ปั้นในร้าน"></div>'+
     '<div style="margin-top:8px"><button class="cmbtn no" onclick="cmFacSave(this)" data-sid="'+esc(d.sid)+'" data-iid="'+esc(d.iid)+'">ยืนยันเปลี่ยนเป็นส่งโรงงาน</button><button class="cmbtn" onclick="loadCommissions()">ยกเลิก</button></div>'; }
 function cmFacSave(btn){ var box=btn.closest('.cmadd'), c=box.querySelector('.cmf-c').value;
   if(c===''||!(Number(c)>=0)){ toast('ใส่ต้นทุนส่งโรงงาน',1); return; }
   btn.disabled=true;
-  api('combToFactory',{sale_id:btn.dataset.sid,sale_item_id:btn.dataset.iid,craft:Number(c)}).then(function(r){ btn.disabled=false;
+  api('combToFactory',{sale_id:btn.dataset.sid,sale_item_id:btn.dataset.iid,craft:Number(c),note:(box.querySelector('.cmf-n')||{}).value||''}).then(function(r){ btn.disabled=false;
     if(r&&r.ok){ toast('เปลี่ยนเป็นส่งโรงงานแล้ว · ยกเลิกค่ามือ '+r.data.cancelled+' รายการ · ต้นทุนโรงงาน ฿'+fmt(r.data.craft)); loadCommissions(); }
     else toast((r&&r.message)||'ไม่สำเร็จ',1); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function cmAddSave(btn){ var box=btn.closest('.cmadd'), t=box.querySelector('.cma-t').value, a=Number(box.querySelector('.cma-a').value)||0;
   if(!t){ toast('เลือกช่างก่อน',1); return; } if(!(a>0)){ toast('ใส่ยอดค่ามือ',1); return; }
   btn.disabled=true;
-  api('addCommission',{sale_id:btn.dataset.sid,sale_item_id:btn.dataset.iid,tech:t,amount:a}).then(function(r){ btn.disabled=false;
+  api('addCommission',{sale_id:btn.dataset.sid,sale_item_id:btn.dataset.iid,tech:t,amount:a,note:(box.querySelector('.cma-n')||{}).value||''}).then(function(r){ btn.disabled=false;
     if(r&&r.ok){ toast('เพิ่มค่ามือแล้ว'+(r.data&&r.data.comb_moved?' · ย้ายต้นทุนโรงงานเป็นค่ามือช่างแล้ว':'')); loadCommissions(); }
     else toast((r&&r.message)||'ไม่สำเร็จ',1); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 /* ✎ แก้ค่ามือ 1 บรรทัด / ✎ แก้ช่างทั้งบิล (17 ธ.ค. 2026) — รวม แก้ยอด · เพิ่มช่าง · เอาช่างออก · ตั้ง % / บาท ไว้หน้าต่างเดียว
@@ -1813,7 +1822,7 @@ function cmEdRender(key){ var E=CMED[key], box=cmEdBox(key); if(!E||!box) return
     ((L&&L.legacy)?'<div class="mini" style="margin:6px 0 0">ค่ามือเก่าที่ไม่ผูกบรรทัดบิล — แก้ได้แค่ช่างและยอด (เพิ่มช่างไม่ได้)</div>':
       ('<div style="margin:6px 0 0"><button class="cmbtn" onclick="cmEdAdd(\''+k+'\')">+ เพิ่มช่าง</button>'+(E.bill?' <button class="cmbtn" onclick="cmEdEvenPct(\''+k+'\')">แบ่ง % เท่ากัน</button>':'')+'</div>'))+
     lines+'<div class="cme-sum"></div>'+
-    '<div style="margin-top:8px"><label class="lbl">หมายเหตุ (ไม่บังคับ)</label><input class="in cme-note" maxlength="200" placeholder="เช่น ลืมใส่ช่างอีกคนตอนปิดบิล" value="'+esc(E.note||'')+'" oninput="CMED[\''+k+'\'].note=this.value"></div>'+
+    '<div style="margin-top:8px"><label class="lbl">หมายเหตุถึงช่าง (ไม่บังคับ) — ช่างเห็นในหน้าของตัวเอง</label><input class="in cme-note" maxlength="200" placeholder="เช่น ลืมใส่ช่างอีกคนตอนปิดบิล" value="'+esc(E.note||'')+'" oninput="CMED[\''+k+'\'].note=this.value"></div>'+
     '<div style="margin-top:10px"><button class="cmbtn ok cme-save" onclick="cmEdSave(\''+k+'\',this)">บันทึก</button><button class="cmbtn" onclick="cmEdClose(\''+k+'\')">ยกเลิก</button></div></div>';
   cmEdRefresh(key); box.scrollIntoView({block:'nearest',behavior:'smooth'}); }
 /* อัปเดตเฉพาะตัวเลขที่คิดให้ + สรุป (ไม่วาดใหม่ทั้งหน้าต่าง — ช่องที่กำลังพิมพ์ไม่หลุด) */
@@ -1865,8 +1874,12 @@ function voidSaleFlow(sid){ api('saleDetail',{sale_id:sid}).then(function(r){ if
   if(!confirm('ยกเลิกบิล '+sid+' ?\n'+(s.customer?('ลูกค้า: '+s.customer+'\n'):'')+'\n'+lines+'\n\nยอดบิล ฿'+fmt(s.total)+' · รับเงิน ฿'+fmt(s.received)+'\n\n⚠ บิลจะหลุดจากบัญชี/ยอดขาย\n⚠ คืนสต๊อกที่ตัดไป\n⚠ ยกเลิกค่ามือของบิลนี้')) return;
   var ref=prompt('คืนเงินลูกค้าเท่าไหร่?\n• 0 = บันทึกผิดแต่เงินถูก (ไม่คืน)\n• ใส่ยอดจริง ถ้าต้องคืนเงิน', String(s.received||0));
   if(ref===null) return;
-  api('voidSale',{sale_id:sid,refund:Number(ref)||0,reason:'ยกเลิกจากหน้าค่ามือ'}).then(function(res){ if(res&&res.ok){ toast('ยกเลิกบิล '+sid+' · คืนสต๊อก '+res.data.restocked+' · ค่ามือ '+res.data.voidedComm); loadCommissions(); } else toast((res&&res.message)||'ไม่สำเร็จ',1); }); }); }
-function cmSet(id,status){ api('setCommStatus',{id:id,status:status}).then(function(r){ if(r&&r.ok){ toast(status==='ปฏิเสธ'?'ปฏิเสธแล้ว':(status==='ยืนยันแล้ว'?'ยืนยันแล้ว':'คืนเป็นรอแล้ว')); loadCommissions(); } else toast((r&&r.message)||'ไม่สำเร็จ',1); }); }
+  var why=prompt('เหตุผลที่ยกเลิกบิล (ไม่บังคับ — ช่างที่มีค่ามือในบิลนี้จะเห็นข้อความนี้)',''); if(why===null) return;
+  api('voidSale',{sale_id:sid,refund:Number(ref)||0,reason:why}).then(function(res){ if(res&&res.ok){ toast('ยกเลิกบิล '+sid+' · คืนสต๊อก '+res.data.restocked+' · ค่ามือ '+res.data.voidedComm); loadCommissions(); } else toast((res&&res.message)||'ไม่สำเร็จ',1); }); }); }
+function cmSet(id,status){ var note='';
+  /* ปฏิเสธ → ถามเหตุผล (ไม่บังคับ) ช่างเห็นในหน้าของตัวเอง · กดยกเลิกในกล่องถาม = ไม่ทำอะไร */
+  if(status==='ปฏิเสธ'){ note=prompt('ปฏิเสธค่ามือรายการนี้\nเหตุผล (ไม่บังคับ — ช่างจะเห็นข้อความนี้ในหน้าของตัวเอง)',''); if(note===null) return; }
+  api('setCommStatus',{id:id,status:status,note:note}).then(function(r){ if(r&&r.ok){ toast(status==='ปฏิเสธ'?'ปฏิเสธแล้ว':(status==='ยืนยันแล้ว'?'ยืนยันแล้ว':'คืนเป็นรอแล้ว')); loadCommissions(); } else toast((r&&r.message)||'ไม่สำเร็จ',1); }); }
 function cmApproveAll(){ var r=cmRange(); if(!confirm('ยืนยันค่ามือช่างที่รออยู่ทั้งหมดในเดือนนี้?'))return;
   api('setCommStatus',{from:r.from,to:r.to,allPending:true,status:'ยืนยันแล้ว'}).then(function(res){ if(res&&res.ok){ toast('ยืนยันแล้ว '+res.data.updated+' รายการ'); loadCommissions(); } else toast((res&&res.message)||'ไม่สำเร็จ',1); }); }
 
