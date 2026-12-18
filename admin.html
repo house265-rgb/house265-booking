@@ -135,6 +135,26 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .skrow .amt{text-align:right;font-family:'IBM Plex Mono';font-size:12.5px;white-space:nowrap}
 .skrow .bar{height:5px;border-radius:3px;background:var(--surface2);margin-top:6px;overflow:hidden}
 .skrow .bar b{display:block;height:100%;border-radius:3px}
+.aihero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px;margin-bottom:12px;background:linear-gradient(135deg,var(--surface2),var(--surface))}
+.aihero.on{border-color:rgba(121,192,138,.45);background:radial-gradient(120% 140% at 0% 0%,rgba(121,192,138,.14),transparent 55%),linear-gradient(135deg,var(--surface2),var(--surface))}
+.aih-top{display:flex;align-items:center;gap:14px}
+.aih-av{flex:0 0 52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;background:var(--elev);border:1px solid var(--line)}
+.aihero.on .aih-av{border-color:rgba(121,192,138,.5);box-shadow:0 0 0 4px rgba(121,192,138,.08)}
+.aih-txt{flex:1;min-width:0}.aih-t{font-size:16px;font-weight:600;color:var(--fg)}.aih-t span{font-weight:400;color:var(--muted);font-size:13.5px}
+.aih-s{font-size:13px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:7px}
+.aih-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:0 0 8px}
+.aihero.on .aih-dot{background:var(--ok);box-shadow:0 0 0 0 rgba(121,192,138,.6);animation:aipulse 2s infinite}
+@keyframes aipulse{0%{box-shadow:0 0 0 0 rgba(121,192,138,.55)}70%{box-shadow:0 0 0 7px rgba(121,192,138,0)}100%{box-shadow:0 0 0 0 rgba(121,192,138,0)}}
+.aisw{flex:0 0 auto;position:relative;width:92px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--elev);cursor:pointer;padding:0;font-family:inherit;transition:background .2s,border-color .2s}
+.aisw-k{position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:var(--faint);transition:left .2s,background .2s}
+.aisw-l{position:absolute;top:0;bottom:0;right:14px;display:flex;align-items:center;font-size:13.5px;font-weight:600;color:var(--muted)}
+.aisw.on{background:linear-gradient(100deg,#3f7a50,var(--ok));border-color:var(--ok)}.aisw.on .aisw-k{left:56px;background:#fff}.aisw.on .aisw-l{right:auto;left:14px;color:#0f2416}
+.aih-warn{margin-top:12px;font-size:12.5px;color:var(--warn);background:rgba(217,164,65,.08);border:1px solid rgba(217,164,65,.35);border-radius:10px;padding:8px 10px}
+.aih-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.aih-st{background:rgba(0,0,0,.18);border:1px solid var(--line);border-radius:11px;padding:9px 10px;text-align:center}
+.aih-st b{display:block;font-size:19px;font-weight:600;color:var(--fg)}.aih-st span{display:block;font-size:11.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aih-st.hot{border-color:rgba(217,138,138,.5)}.aih-st.hot b{color:var(--crit)}
+.aitip{font-size:12.5px;color:var(--faint);margin:0 2px 12px}.aitip b{color:var(--muted)}
 .chbadge{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--crit);color:#fff;font-size:11px;font-weight:600;line-height:16px}
 .chrow{padding:10px 0;border-top:1px solid var(--line)}.chrow:first-of-type{border-top:0}
 .chn{font-size:14px}.chm{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.chst{font-size:13px;color:var(--warn);margin-top:6px}
@@ -580,7 +600,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P165-AIUNITS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P166-AICONTROL'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -798,11 +818,31 @@ function chatRow(c,hours){ var head='<div class="chn"><b>'+esc(c.name)+'</b> <sp
   return '<div class="chrow">'+head+'<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'pause\')">⏸ หยุด AI '+hours+' ชม.</button></div></div>'; }
 function renderChats(d){ var box=document.getElementById('chatBody'); if(!box) return; chatBadge(d.waiting);
   var w=d.chats.filter(function(c){ return c.paused; }), a=d.chats.filter(function(c){ return !c.paused; });
-  box.innerHTML='<div class="mini" style="margin:0 0 10px">AI: '+(d.on?'<b style="color:var(--ok)">🟢 เปิดอยู่</b>':'<b style="color:var(--crit)">⚪ ปิดอยู่</b>')+' · ปิด/เปิดทั้งร้านที่ ⚙️ ตั้งค่า → aiEnabled</div>'+
-    '<div class="mini" style="margin:0 0 12px">จะเข้าไปตอบลูกค้าเองใน LINE OA Manager → กด <b>⏸ หยุด AI</b> ที่ชื่อลูกค้าก่อน · ครบเวลา AI กลับมาตอบเอง</div>'+
+  CHATD=d;
+  box.innerHTML=aiHeroHtml(d)+
+    '<div class="aitip">💡 จะเข้าไปตอบลูกค้าเองใน LINE OA Manager → กด <b>⏸ หยุด AI</b> ที่ชื่อลูกค้าก่อน · ครบเวลา AI กลับมาตอบเอง</div>'+
     '<div class="card"><h2>🔔 รอพนักงานตอบ ('+w.length+')</h2>'+(w.length?w.map(function(c){ return chatRow(c,d.hours); }).join(''):'<div class="empty">ไม่มีลูกค้ารอ</div>')+'</div>'+
     '<div class="card"><h2>🤖 AI กำลังตอบ ('+a.length+')</h2>'+(a.length?a.map(function(c){ return chatRow(c,d.hours); }).join(''):'<div class="empty">ยังไม่มีแชทใน '+d.days+' วันล่าสุด</div>')+
     '<div class="mini">แสดงคนที่คุยภายใน '+d.days+' วันล่าสุด · ใหม่ก่อน</div></div>'; }
+/* ศูนย์ควบคุม AI — สวิตช์เปิด/ปิดทั้งร้าน + ตัวเลขสรุป (สวิตช์เขียน Settings aiEnabled ตัวเดิมผ่าน aiSetEnabled) */
+var CHATD=null;
+function aiHeroHtml(d){ var on=!!d.on;
+  return '<div class="aihero '+(on?'on':'off')+'">'+
+    '<div class="aih-top"><div class="aih-av">🤖</div>'+
+      '<div class="aih-txt"><div class="aih-t">'+esc(d.nick||'ผู้ช่วย AI')+' <span>· ผู้ช่วย AI ตอบแชท LINE</span></div>'+
+      '<div class="aih-s"><i class="aih-dot"></i>'+(on?'กำลังตอบลูกค้าอยู่ · ตลอด 24 ชม.':'ปิดอยู่ · ลูกค้าทักมาจะไม่มีการตอบอัตโนมัติ')+'</div></div>'+
+      '<button class="aisw'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" aria-label="เปิด/ปิด AI" onclick="aiToggle(this)"><span class="aisw-k"></span><span class="aisw-l">'+(on?'เปิด':'ปิด')+'</span></button></div>'+
+    (d.ready===false?'<div class="aih-warn">⚠ ยังเปิดไม่ได้ — ขาด '+esc((d.missing||[]).join(' · '))+' ใน Script Properties (▶ RUN_ตรวจตั้งค่า_AI)</div>':'')+
+    '<div class="aih-stats">'+
+      '<div class="aih-st'+(d.waiting?' hot':'')+'"><b>'+(d.waiting||0)+'</b><span>🔔 รอพนักงานตอบ</span></div>'+
+      '<div class="aih-st"><b>'+(d.today||0)+'</b><span>💬 ลูกค้าทักวันนี้</span></div>'+
+      '<div class="aih-st"><b>'+(d.hours||4)+' ชม.</b><span>⏸ หยุด AI ครั้งละ</span></div></div></div>'; }
+function aiToggle(btn){ var want=!(CHATD&&CHATD.on);
+  if(want && !confirm('เปิด AI ตอบแชท LINE?\n\nAI จะเริ่มตอบลูกค้าทุกคนที่ทักเข้ามาทันที')) return;
+  api('aiSetEnabled',{ on:want }).then(function(r){
+    if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
+    renderChats(r.data); toast(want?'🟢 เปิด AI แล้ว · เริ่มตอบลูกค้าทันที':'⚪ ปิด AI แล้ว · AI หยุดตอบทุกแชททันที'); })
+  .catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function loadChats(quiet){ var box=document.getElementById('chatBody'); if(!quiet&&box) box.innerHTML='<div class="empty">กำลังโหลด…</div>';
   return api('aiChats',{}).then(function(r){ if(!r||!r.ok){ if(!quiet&&box) box.innerHTML='<div class="empty">โหลดไม่สำเร็จ: '+esc((r&&r.error)||'')+' <button class="lo" onclick="loadChats()">ลองใหม่</button></div>'; return; }
     if(quiet){ chatBadge(r.data.waiting); return; } renderChats(r.data); })
