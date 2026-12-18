@@ -379,7 +379,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P167-AISTOCKTALK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P169-AIUSAGE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -921,6 +921,7 @@ function promoMatch(p,a){ var lt=promoLTypes(p); if(lt.length&&lt.indexOf(a.ltyp
   if(p.color&&pnorm(a.color)!==pnorm(p.color))return false;
   if(p.texture&&pnorm(a.texture)!==pnorm(p.texture))return false;
   return true; }
+/* ⚠ AI ตอบ LINE ใช้สูตรนี้ฉบับเซิร์ฟเวอร์ (aiPromoDisc_ ใน House265-AI.gs) บอกราคาหลังหักโปรให้ลูกค้า — แก้ที่นี่ต้องแก้ที่นั่นด้วย · t_aipromo ฟ้องถ้าเลขไม่ตรง */
 function promoDiscount(p){ var attrs=CART.map(lineAttrs);
   var hasCond=p.tech||p.technique||p.size||p.grade||p.color||p.texture||promoLTypes(p).length;
   var match=hasCond?attrs.filter(function(a){return promoMatch(p,a);}):attrs; if(!match.length)return 0;
