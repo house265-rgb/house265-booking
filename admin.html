@@ -135,6 +135,10 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .skrow .amt{text-align:right;font-family:'IBM Plex Mono';font-size:12.5px;white-space:nowrap}
 .skrow .bar{height:5px;border-radius:3px;background:var(--surface2);margin-top:6px;overflow:hidden}
 .skrow .bar b{display:block;height:100%;border-radius:3px}
+.chbadge{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--crit);color:#fff;font-size:11px;font-weight:600;line-height:16px}
+.chrow{padding:10px 0;border-top:1px solid var(--line)}.chrow:first-of-type{border-top:0}
+.chn{font-size:14px}.chm{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.chst{font-size:13px;color:var(--warn);margin-top:6px}
+.chbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
 .pill{display:inline-block;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;white-space:nowrap}
 .pill.hot{background:rgba(217,138,138,.16);color:var(--crit)}
 .pill.warm{background:rgba(217,164,65,.14);color:var(--warn)}
@@ -464,6 +468,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
   <div class="tabbar">
     <button class="tabbtn on" data-t="dash" onclick="setTab('dash')">📊 ภาพรวม</button>
     <button class="tabbtn" data-t="queue" onclick="setTab('queue')">📅 คิวงาน</button>
+    <button class="tabbtn" data-t="chat" onclick="setTab('chat')">💬 แชท LINE<span id="chatBadge" class="chbadge hide"></span></button>
     <button class="tabbtn" data-t="tech" onclick="setTab('tech')">👩‍🔧 ช่าง</button>
     <button class="tabbtn" data-t="acct" onclick="setTab('acct')">💰 บัญชี</button>
     <button class="tabbtn" data-t="settings" onclick="setTab('settings')">⚙️ ตั้งค่า</button>
@@ -484,6 +489,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
   </div>
 
   <!-- ===== QUEUE ===== -->
+  <div id="paneChat" class="tabpane hide"><div class="paneHead"><h2>💬 แชท LINE</h2><button class="lo" onclick="refreshTab(this)">↻ รีเฟรช</button></div><div id="chatBody"><div class="empty">กำลังโหลด…</div></div></div>
   <div id="paneQueue" class="tabpane hide"><div class="paneHead"><h2>📅 คิวงาน</h2><button class="lo" onclick="refreshTab(this)">↻ รีเฟรช</button></div><div id="queueBody"><div class="empty">กำลังโหลด…</div></div></div>
 
   <!-- ===== TECH ===== -->
@@ -574,7 +580,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P163-AIQUIET'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P164-AICHATTAB'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -660,7 +666,8 @@ function applyBoot(D, fromCache){
     buildQuick('dQuick',setDashRange); buildQuick('aQuick',setAcctRange);
     setRangeThisMonth('dFrom','dTo'); setRangeThisMonth('aFrom','aTo'); document.getElementById('exDate').value=iso(new Date());
     markQuick('dQuick','month'); markQuick('aQuick','month');   /* ให้ปุ่ม "เดือนนี้" สว่างตั้งแต่เปิดหน้า ตรงกับช่วงที่ใช้จริง */
-    setTab('dash');
+    setTab(/^#chat\b/.test(location.hash||'') ? 'chat' : 'dash');   // ลิงก์จากแจ้งเตือน LINE เปิดแท็บแชทตรง ๆ
+    if(TAB!=='chat') loadChats(true);                                   // เลขแดงบนแท็บ = ลูกค้ารอพนักงานตอบ
 
 }
 function boot(){
@@ -671,7 +678,7 @@ function boot(){
 /* โหมดพนักงาน (ช่าง): คิวงาน (ดูอย่างเดียว) + รายได้ของฉัน + ลางานของตัวเอง */
 function applyStaffMode(){
   /* ซ่อนแท็บ + pane ของผู้จัดการทั้งหมด (กันเนื้อหารั่วมาปนหน้าคิว — ข้อ10) */
-  ['dash','acct','settings','tech'].forEach(function(t){ var b=document.querySelector('.tabbtn[data-t="'+t+'"]'); if(b)b.style.display='none'; var p=document.getElementById('pane'+cap(t)); if(p)p.classList.add('hide'); });
+  ['dash','chat','acct','settings','tech'].forEach(function(t){ var b=document.querySelector('.tabbtn[data-t="'+t+'"]'); if(b)b.style.display='none'; var p=document.getElementById('pane'+cap(t)); if(p)p.classList.add('hide'); });
   var bar=document.querySelector('.tabbar')||document.querySelector('.tabbtn').parentNode;
   /* แท็บ รายได้ของฉัน (ข้อ9) — แสดงเสมอ · ถ้ายังไม่ผูกช่างจะมีข้อความบอกวิธีผูก */
   if(!document.getElementById('tabMine')){ var mb=document.createElement('button'); mb.className='tabbtn'; mb.id='tabMine'; mb.innerHTML='📈 รายได้ของฉัน'; mb.onclick=function(){ staffTab('mine'); }; bar.appendChild(mb); }
@@ -769,16 +776,41 @@ function renderTechStats(d, box, withPicker){
         return '<div class="tsrow'+(chg?' haschg':'')+'"><span>'+esc(x.date)+' · '+esc(x.item)+' · '+esc(x.qty_label)+' <span class="sbadge '+c+'">'+esc(x.status)+'</span>'+chg+'</span><b>฿'+fmt(x.amount)+'</b></div>'; }).join(''):'<div class="vzempty">ยังไม่มีงานในเดือนนี้</div>')+'</div>';
   box.innerHTML=h;
 }
-function setTab(t){ TAB=t; ['dash','queue','tech','acct','settings'].forEach(function(x){ document.getElementById('pane'+cap(x)).classList.toggle('hide',x!==t); });
+function setTab(t){ TAB=t; ['dash','queue','chat','tech','acct','settings'].forEach(function(x){ document.getElementById('pane'+cap(x)).classList.toggle('hide',x!==t); });
   /* pane ของโหมดช่างถูกสร้างทีหลัง ไม่ได้อยู่ในลิสต์ข้างบน — ต้องซ่อนด้วย
      ไม่งั้นกดแท็บคิวงานแล้วแดชบอร์ดรายได้ยังค้างอยู่ใต้คิว (ข้อมูลซ้ำกับแท็บ รายได้ของฉัน) */
   ['Mine','Leave'].forEach(function(x){ var p=document.getElementById('pane'+x); if(p)p.classList.add('hide'); });
   [].forEach.call(document.querySelectorAll('.tabbtn'),function(b){ b.classList.toggle('on',b.dataset.t===t); });
-  if(t==='dash')loadDash(); if(t==='queue')loadQueue(); if(t==='tech'){ loadTech(); var cy=document.getElementById('cmYm'); if(cy&&!cy.value)cy.value=iso(new Date()).slice(0,7); loadCommissions(); }
+  if(t==='dash')loadDash(); if(t==='queue')loadQueue(); if(t==='chat')loadChats(); if(t==='tech'){ loadTech(); var cy=document.getElementById('cmYm'); if(cy&&!cy.value)cy.value=iso(new Date()).slice(0,7); loadCommissions(); }
   if(t==='acct'){ var sy=document.getElementById('stYm'); if(sy&&!sy.value)sy.value=iso(new Date()).slice(0,7);
     loadAcct();loadExpenses();loadStockTake(); }
   if(t==='settings'){ loadSettings(); loadUsers(); } window.scrollTo(0,0); }
 function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+/* ===== 💬 แชท LINE — หยุด AI ชั่วคราวก่อนพนักงานเข้าไปตอบเองใน LINE OA Manager (เจ้าของ/ผู้จัดการ) =====
+ * ข้อมูลทั้งหมดคิดที่เซิร์ฟเวอร์ (aiChatsList_) · หน้านี้แค่วาด · ไม่มีประวัติแชท (ดูใน OA Manager) */
+function chatLeft(m){ m=Number(m)||0; var h=Math.floor(m/60), n=m%60; return (h?h+' ชม. ':'')+(n||!h?n+' นาที':''); }
+function chatBadge(n){ var b=document.getElementById('chatBadge'); if(!b) return; b.textContent=n||''; b.classList.toggle('hide',!n); }
+function chatRow(c,hours){ var head='<div class="chn"><b>'+esc(c.name)+'</b> <span class="mini" style="margin:0">· '+esc(String(c.at||'').slice(5,16).replace('-','/'))+'</span></div>'+
+    (c.msg?'<div class="chm">"'+esc(c.msg)+'"</div>':'');
+  if(c.paused) return '<div class="chrow">'+head+(c.reason?'<div class="mini" style="margin-top:2px">เรื่อง: '+esc(c.reason)+'</div>':'')+
+    '<div class="chst">⏸ AI หยุดอยู่ถึง '+esc(String(c.until).slice(11,16))+' (เหลือ '+chatLeft(c.left_min)+')</div>'+
+    '<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'extend\')">+'+hours+' ชม.</button><button class="btn sm" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'resume\')">▶ ให้ AI ตอบต่อ</button></div></div>';
+  return '<div class="chrow">'+head+'<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'pause\')">⏸ หยุด AI '+hours+' ชม.</button></div></div>'; }
+function renderChats(d){ var box=document.getElementById('chatBody'); if(!box) return; chatBadge(d.waiting);
+  var w=d.chats.filter(function(c){ return c.paused; }), a=d.chats.filter(function(c){ return !c.paused; });
+  box.innerHTML='<div class="mini" style="margin:0 0 10px">AI: '+(d.on?'<b style="color:var(--ok)">🟢 เปิดอยู่</b>':'<b style="color:var(--crit)">⚪ ปิดอยู่</b>')+' · ปิด/เปิดทั้งร้านที่ ⚙️ ตั้งค่า → aiEnabled</div>'+
+    '<div class="mini" style="margin:0 0 12px">จะเข้าไปตอบลูกค้าเองใน LINE OA Manager → กด <b>⏸ หยุด AI</b> ที่ชื่อลูกค้าก่อน · ครบเวลา AI กลับมาตอบเอง</div>'+
+    '<div class="card"><h2>🔔 รอพนักงานตอบ ('+w.length+')</h2>'+(w.length?w.map(function(c){ return chatRow(c,d.hours); }).join(''):'<div class="empty">ไม่มีลูกค้ารอ</div>')+'</div>'+
+    '<div class="card"><h2>🤖 AI กำลังตอบ ('+a.length+')</h2>'+(a.length?a.map(function(c){ return chatRow(c,d.hours); }).join(''):'<div class="empty">ยังไม่มีแชทใน '+d.days+' วันล่าสุด</div>')+
+    '<div class="mini">แสดงคนที่คุยภายใน '+d.days+' วันล่าสุด · ใหม่ก่อน</div></div>'; }
+function loadChats(quiet){ var box=document.getElementById('chatBody'); if(!quiet&&box) box.innerHTML='<div class="empty">กำลังโหลด…</div>';
+  return api('aiChats',{}).then(function(r){ if(!r||!r.ok){ if(!quiet&&box) box.innerHTML='<div class="empty">โหลดไม่สำเร็จ: '+esc((r&&r.error)||'')+' <button class="lo" onclick="loadChats()">ลองใหม่</button></div>'; return; }
+    if(quiet){ chatBadge(r.data.waiting); return; } renderChats(r.data); })
+  .catch(function(){ if(!quiet&&box) box.innerHTML='<div class="empty">เชื่อมต่อไม่สำเร็จ <button class="lo" onclick="loadChats()">ลองใหม่</button></div>'; }); }
+function chatAct(btn,act){ api('aiChatPause',{ uid:btn.getAttribute('data-uid'), act:act }).then(function(r){
+    if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
+    renderChats(r.data); toast(act==='resume'?'▶ AI กลับมาตอบลูกค้าคนนี้แล้ว':'⏸ หยุด AI แล้ว · เข้าไปตอบใน LINE OA Manager ได้เลย'); })
+  .catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 /* ปุ่ม ↻ รีเฟรช — โหลดเฉพาะแท็บที่เปิดอยู่ ไม่ต้องรีโหลดทั้งหน้า (ไม่เสียค่าโหลดใหม่ทั้งระบบ)
  * ใช้ตัวโหลดชุดเดียวกับตอนเปิดแท็บ จะได้ไม่มีทางที่ "กดรีเฟรชแล้วได้ข้อมูลคนละชุดกับตอนเปิด" */
 function refreshTab(btn){
@@ -792,6 +824,7 @@ function refreshTab(btn){
   try{
     if(TAB==='dash'){ TRENDFIRED=false; loadDash(); }
     else if(TAB==='queue') loadQueue();
+    else if(TAB==='chat') loadChats();
     else if(TAB==='tech'){ loadTech(); loadCommissions(); }
     else if(TAB==='acct'){ loadAcct(); loadExpenses(); loadStockTake(); loadMonthly(); }
     else if(TAB==='settings'){ loadSettings(); loadUsers(); }
