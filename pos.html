@@ -205,14 +205,18 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(17,16,16,.92);backdr
 .promopick{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;cursor:pointer;background:var(--bg2)}
 .promopick:active{border-color:var(--gold);background:var(--gold-ghost)}
 .chipbtn:active{border-color:var(--gold)}
+.chipbtn.on{border-color:var(--gold);color:var(--gold-soft);background:var(--gold-ghost);font-weight:600}
 .hr2{border-top:1px dashed var(--line);margin:10px 0}
 .sgrid{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .slipthumbbtn{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--fg);cursor:pointer;font-family:inherit;text-align:center;min-width:78px}
 .slipthumbbtn:active{border-color:var(--gold)}
 .toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--elev);border:1px solid var(--gold-dim);color:var(--fg);padding:12px 18px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:90vw;text-align:center}
 .toast.show{opacity:1}.toast.err{border-color:var(--crit)}
-#rcpt,.rcpt{background:#fff;color:#141414;font-family:'IBM Plex Mono';font-size:12px;line-height:1.55;padding:14px;border-radius:10px}
-.rcpt h3,#rcpt h3{text-align:center;margin:0}.rcpt .c,#rcpt .c{text-align:center}.rcpt .rr,#rcpt .rr{display:flex;justify-content:space-between}.rcpt .rr.sub,#rcpt .rr.sub{color:#777;font-size:10.5px;padding-left:8px}.rcpt .hr,#rcpt .hr{border-top:1px dashed #999;margin:6px 0}.rcpt .big,#rcpt .big{font-size:15px;font-weight:bold}
+/* ใบเสร็จ: ตัวเลขฟอนต์ mono · ตัวไทยใช้ Kanit (IBM Plex Mono ไม่มีอักษรไทย → เดิมเบราว์เซอร์สุ่มฟอนต์แทน ช่องไฟห่างผิดปกติ)
+   ตัดคำไทยตามคำ (หน้าหลักตั้ง overflow-wrap:anywhere ไว้ ทำให้ราคาหักกลางตัวเลข) · ราคาไม่ตัดบรรทัด */
+#rcpt,.rcpt{background:#fff;color:#141414;font-family:'IBM Plex Mono','Kanit',monospace;font-size:12px;line-height:1.45;padding:14px;border-radius:10px;overflow-wrap:normal;word-break:normal}
+.rcpt .ri,#rcpt .ri{margin:0 0 5px}.rcpt .rr>span:first-child,#rcpt .rr>span:first-child{flex:1;min-width:0}.rcpt .rr>span+span,#rcpt .rr>span+span{white-space:nowrap;text-align:right;padding-left:10px}
+.rcpt h3,#rcpt h3{text-align:center;margin:0}.rcpt .c,#rcpt .c{text-align:center}.rcpt .rr,#rcpt .rr{display:flex;justify-content:space-between}.rcpt .rr.sub,#rcpt .rr.sub{color:#666;font-size:10.5px;padding-left:8px;line-height:1.4}.rcpt .hr,#rcpt .hr{border-top:1px dashed #999;margin:6px 0}.rcpt .big,#rcpt .big{font-size:15px;font-weight:bold}
 .hide{display:none}
 
 /* แถบความคืบหน้า + สปินเนอร์ในปุ่ม (สถานะกำลังทำงาน) */
@@ -257,7 +261,10 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 @media print{
   body.printing>*{ display:none !important }
   body.printing #printArea{ display:block !important; width:58mm; margin:0; padding:4mm 3mm;
-    background:#fff; color:#000; font-family:"Noto Sans Thai",monospace; font-size:12px; line-height:1.45 }
+    background:#fff; color:#000; font-family:"IBM Plex Mono","Kanit","Noto Sans Thai",monospace; font-size:12px; line-height:1.4; overflow-wrap:normal; word-break:normal }
+  body.printing #printArea .ri{ margin:0 0 4px }
+  body.printing #printArea .rr>span:first-child{ flex:1; min-width:0 }
+  body.printing #printArea .rr>span+span{ white-space:nowrap; text-align:right; padding-left:6px }
   body.printing #printArea h3{ text-align:center; margin:0 0 4px }
   body.printing #printArea .c{ text-align:center }
   body.printing #printArea .rr{ display:flex; justify-content:space-between; gap:6px }
@@ -328,14 +335,14 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
       <label class="lbl">ค้นหา (ชื่อลูกค้า · เบอร์โทร · LINE · เลขบิล)</label>
       <input id="hQ" class="in" placeholder="เช่น สมหญิง / 0812345678 / S000007" onkeydown="if(event.key==='Enter')loadHistory()">
       <div class="row2" style="margin-top:8px">
-        <div><label class="lbl">ตั้งแต่วันที่</label><input id="hFrom" class="in" type="date" onchange="loadHistory()"></div>
-        <div><label class="lbl">ถึงวันที่</label><input id="hTo" class="in" type="date" onchange="loadHistory()"></div>
+        <div><label class="lbl">ตั้งแต่วันที่</label><input id="hFrom" class="in" type="date" onchange="HIST_ALL=false;loadHistory()"></div>
+        <div><label class="lbl">ถึงวันที่</label><input id="hTo" class="in" type="date" onchange="HIST_ALL=false;loadHistory()"></div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px">
-        <button class="chipbtn" onclick="histPreset('today')">วันนี้</button>
-        <button class="chipbtn" onclick="histPreset('7')">7 วัน</button>
-        <button class="chipbtn" onclick="histPreset('month')">เดือนนี้</button>
-        <button class="chipbtn" onclick="histPreset('all')">ทุกวัน</button>
+        <button class="chipbtn" data-p="today" onclick="histPreset('today')">วันนี้</button>
+        <button class="chipbtn" data-p="7" onclick="histPreset('7')">7 วัน</button>
+        <button class="chipbtn" data-p="month" onclick="histPreset('month')">เดือนนี้</button>
+        <button class="chipbtn" data-p="all" onclick="histPreset('all')">ทุกวัน</button>
         <button class="btn" style="width:auto;padding:9px 18px;margin-left:auto" onclick="loadHistory()">🔎 ค้นหา</button>
       </div>
     </div>
@@ -372,7 +379,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P158-CMCOLS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P159-BILLHIST'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -1153,17 +1160,22 @@ function finishSale(rc){ showReceipt(rc); CART=[]; QGUIDE=[]; QGTECH=''; window.
 function showReceipt(rc){ document.getElementById('rcpt').innerHTML=receiptHtml(rc); document.getElementById('rcptModal').classList.add('show'); }
 /* เลย์เอาต์ใบเสร็จ — ใช้ร่วมกันระหว่าง "ออกใบเสร็จตอนขาย" กับ "เปิดบิลย้อนหลัง/พิมพ์ซ้ำ" จะได้ตรงกันเสมอ */
 function receiptHtml(rc){ var h='<h3>'+esc(rc.shopName)+'</h3><div class="c">ใบเสร็จรับเงิน</div><div class="c">'+esc(rc.bill)+' · '+esc(rc.datetime)+'</div><div class="c">ลูกค้า: '+esc(rc.customer)+'</div><div class="hr"></div>';
+  /* (18 ธ.ค. 2026) ใบเสร็จตกบรรทัด/ราคาหักกลาง "2,60|0" → ชื่อสั้น "ขนนก 35นิ้ว" + สเปกไปบรรทัดรอง · ราคาไม่ตัดคำ · ไม่ซ้ำ (สี/ขนาดที่อยู่ในชื่อแล้ว) */
   (rc.lines||[]).forEach(function(l){ var isP=(l.type==='product'), isComb=(String(l.type||'')==='comb'), det=[];
+    var full=String(lineTitle(l.type,l.item)||''), cut=full.indexOf(' เกรด '), title=cut>0?full.slice(0,cut):full, spec=cut>0?full.slice(cut+1).trim():'';
     if(isComb) det.push('ส่งปั้นช่อ'); else if(l.byob) det.push('นำผมมาเอง');
-    if(!isP && l.size) det.push(/^\d+$/.test(String(l.size))?(l.size+'นิ้ว'):l.size);
-    if(l.color) det.push('สี '+l.color);
+    var sz=(!isP && l.size)?(/^\d+$/.test(String(l.size))?(l.size+'นิ้ว'):String(l.size)):''; if(sz && full.indexOf(sz)<0) det.push(sz);
+    if(spec) det.push(spec);
+    if(l.color && full.indexOf(String(l.color))<0) det.push('สี '+l.color);
     /* ใช้ป้ายจำนวนที่เซิร์ฟเวอร์คิดมา (รู้ช่อจริงของล็อตที่ขายไป) ไม่มีค่อยคิดเอง */
     var q=(l.type==='removal')?'เหมา':(l.qty_label||qtyTag(l.unit_ref||l.item,l.qty,l.strands_per_qr)); if(q)det.push(q);
     if(isComb) det.push(l.tech?('ช่างร้านปั้น · '+l.tech):'ส่งโรงงานปั้น');
     else if(l.tech) det.push('ช่าง '+l.tech); else if(l.ext) det.push('ต่อผม');
-    h+='<div class="rr"><span>'+esc(lineTitle(l.type,l.item))+'</span><span>'+fmt(l.price)+'</span></div>';
-    if(det.length) h+='<div class="rr sub"><span>'+esc(det.join(' · '))+'</span><span></span></div>';
+    h+='<div class="ri"><div class="rr"><span>'+esc(title)+'</span><span>'+fmt(l.price)+'</span></div>';
+    /* ชิ้นสั้น ("100 ช่อ" · "ช่าง ช่างยิ้ม") ห้ามหักกลาง → ตัดบรรทัดได้เฉพาะหลัง " · " (เดิม "·" ไปขึ้นต้นบรรทัดใหม่) */
+    if(det.length) h+='<div class="rr sub"><span>'+det.map(function(x,i){ x=String(x); var sep=(i<det.length-1)?'<span style="white-space:nowrap"> ·</span>':''; return (x.length<=24?('<span style="white-space:nowrap">'+esc(x)+'</span>'):esc(x))+sep; }).join(' ')+'</span></div>';
     if(Number(l.disc)>0) h+='<div class="rr sub"><span>ส่วนลดพิเศษ</span><span>-'+fmt(l.disc)+'</span></div>';
+    h+='</div>';
   });
   var gross=(rc.gross!=null?rc.gross:rc.subtotal), due=(rc.due!=null?rc.due:rc.total);
   h+='<div class="hr"></div><div class="rr"><span>รวมราคาเต็ม</span><span>'+fmt(gross)+'</span></div>';
@@ -1203,18 +1215,28 @@ function loadToday(){ var box=document.getElementById('todayBox'); if(!box)retur
 
 /* ---- บิลย้อนหลัง + ค้นหา + เทียบสลิป ---- */
 function ymd_(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+/* เปิดแท็บบิลครั้งแรก = บิลวันนี้ (18 ธ.ค. 2026 · เจ้าของร้าน) — ปุ่มช่วงวันที่ไฮไลต์ตามวันที่ที่เลือกอยู่จริง (แก้วันที่เอง → ไฮไลต์ตามถ้าตรงกับปุ่มไหน) */
 function initHistDates(){ var f=document.getElementById('hFrom'), t=document.getElementById('hTo');
-  if(f&&t&&!f.value&&!t.value){ f.value=todayStr().slice(0,8)+'01'; t.value=todayStr(); } }
+  if(f&&t&&!f.value&&!t.value&&!f.dataset.init){ f.value=todayStr(); t.value=todayStr(); f.dataset.init='1'; } histChips(); }
+/* ❗ 18 ธ.ค. 2026: ปุ่ม "ทุกวัน" ล้างวันที่ทั้งสองช่อง แล้ว loadHistory เห็นว่าว่าง → ขึ้น "พิมพ์คำค้น" ไม่เคยแสดงบิลเลย
+ *   HIST_ALL = ผู้ใช้เลือก "ทุกวัน" จริง (ไม่ใช่ช่องว่างเฉย ๆ) · แก้วันที่เองเมื่อไร = ยกเลิก */
+var HIST_ALL=false;
+function histPresetOf(){ var f=(document.getElementById('hFrom')||{}).value||'', t=(document.getElementById('hTo')||{}).value||'', today=todayStr();
+  var d7=new Date(); d7.setDate(d7.getDate()-6);
+  if(!f && !t) return HIST_ALL?'all':'';
+  if(t!==today) return '';
+  if(f===today) return 'today'; if(f===ymd_(d7)) return '7'; if(f===today.slice(0,8)+'01') return 'month'; return ''; }
+function histChips(){ var cur=histPresetOf(); [].forEach.call(document.querySelectorAll('#pageSlips .chipbtn[data-p]'),function(b){ b.classList.toggle('on',b.dataset.p===cur); }); }
 function histPreset(p){ var f=document.getElementById('hFrom'), t=document.getElementById('hTo'), today=todayStr();
   if(p==='today'){ f.value=today; t.value=today; }
   else if(p==='7'){ var d=new Date(); d.setDate(d.getDate()-6); f.value=ymd_(d); t.value=today; }
   else if(p==='month'){ f.value=today.slice(0,8)+'01'; t.value=today; }
   else { f.value=''; t.value=''; }
-  loadHistory(); }
+  HIST_ALL=(p==='all'); loadHistory(); }
 function loadHistory(){ var box=document.getElementById('histBox'); if(!box)return;
   var q=((document.getElementById('hQ')||{}).value||'').trim(), from=(document.getElementById('hFrom')||{}).value||'', to=(document.getElementById('hTo')||{}).value||'';
-  var sum=document.getElementById('histSum');
-  if(!q && !from && !to){ box.innerHTML='<div class="empty">พิมพ์คำค้น หรือเลือกช่วงวันที่</div>'; sum.innerHTML=''; return; }
+  var sum=document.getElementById('histSum'); histChips();
+  if(!q && !from && !to && !HIST_ALL){ box.innerHTML='<div class="empty">พิมพ์คำค้น หรือเลือกช่วงวันที่</div>'; sum.innerHTML=''; return; }
   box.innerHTML='<div class="empty">กำลังค้นหา…</div>';
   api('salesHistory',{q:q, dateFrom:from, dateTo:to, limit:200}).then(function(r){
     if(!r||!r.ok){ box.innerHTML='<div class="empty">'+esc((r&&r.message)||'ค้นหาไม่สำเร็จ')+'</div>'; sum.innerHTML=''; return; }
