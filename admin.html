@@ -169,6 +169,7 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .aiu-track{height:5px;background:var(--elev);border-radius:99px;margin-top:5px;overflow:hidden}.aiu-fill{height:100%;border-radius:99px}.aiu-fill.ok{background:var(--ok)}.aiu-fill.warn{background:var(--warn)}.aiu-fill.crit{background:var(--crit)}
 .aiu-f{font-size:11px;color:var(--faint);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aiu-f a{color:var(--muted)}
 @media(max-width:560px){.aiu-m{grid-template-columns:1fr 1fr}.aiu-b{flex-direction:column;align-items:stretch;gap:8px}.aiu-g{flex:auto}.aiu-f{white-space:normal}}
+.chtag{display:inline-block;font-size:11px;color:var(--gold-soft);border:1px solid var(--gold-dim);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:1px}
 .chbadge{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--crit);color:#fff;font-size:11px;font-weight:600;line-height:16px}
 .chrow{padding:10px 0;border-top:1px solid var(--line)}.chrow:first-of-type{border-top:0}
 .chn{font-size:14px}.chm{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.chst{font-size:13px;color:var(--warn);margin-top:6px}
@@ -614,7 +615,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P171-AIBUTTONS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P172-AIMEMORY'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -824,7 +825,7 @@ function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
  * ข้อมูลทั้งหมดคิดที่เซิร์ฟเวอร์ (aiChatsList_) · หน้านี้แค่วาด · ไม่มีประวัติแชท (ดูใน OA Manager) */
 function chatLeft(m){ m=Number(m)||0; var h=Math.floor(m/60), n=m%60; return (h?h+' ชม. ':'')+(n||!h?n+' นาที':''); }
 function chatBadge(n){ var b=document.getElementById('chatBadge'); if(!b) return; b.textContent=n||''; b.classList.toggle('hide',!n); }
-function chatRow(c,hours){ var head='<div class="chn"><b>'+esc(c.name)+'</b> <span class="mini" style="margin:0">· '+esc(String(c.at||'').slice(5,16).replace('-','/'))+'</span></div>'+
+function chatRow(c,hours){ var head='<div class="chn"><b>'+esc(c.name)+'</b> <span class="mini" style="margin:0">· '+esc(String(c.at||'').slice(5,16).replace('-','/'))+'</span>'+(c.tag?' <span class="chtag">'+esc(c.tag)+'</span>':'')+'</div>'+
     (c.msg?'<div class="chm">"'+esc(c.msg)+'"</div>':'');
   if(c.paused) return '<div class="chrow">'+head+(c.reason?'<div class="mini" style="margin-top:2px">เรื่อง: '+esc(c.reason)+'</div>':'')+
     '<div class="chst">⏸ AI หยุดอยู่ถึง '+esc(String(c.until).slice(11,16))+' (เหลือ '+chatLeft(c.left_min)+')</div>'+
