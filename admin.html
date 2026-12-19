@@ -623,7 +623,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P174-AIWORK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P175-AIREMIND24'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -894,7 +894,7 @@ function loadUsage(per){ if(per) USEPER=per;
 /* ===== งานของแท็บแชท: รายงาน 7 วัน · ลูกค้าถามแล้วยังไม่จอง · คำถามที่ AI ตอบไม่ได้ · สวิตช์ฟีเจอร์ (ข้อมูลจาก aiInsights_) ===== */
 var INS=null;
 function aiFlagsHtml(f){ if(!f) return ''; var sw=function(k,on,lab){ return '<button class="aif'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" onclick="aiFlag(\''+k+'\','+(!on)+')"><i></i>'+lab+'</button>'; };
-  return sw('vision',f.vision,'🖼 ดูรูปลูกค้า')+sw('remind',f.remind,'⏰ เตือนคิวล่วงหน้า '+f.remind_hour+':00'); }
+  return sw('vision',f.vision,'🖼 ดูรูปลูกค้า')+sw('remind',f.remind,'⏰ เตือนคิวก่อนนัด 24 ชม.'); }
 function aiWeekHtml(d){ var w=d.weekly; if(!w) return '';
   return '<div class="aiwk"><b>📈 7 วันที่ผ่านมา</b><span>ทัก <b>'+w.users+'</b> คน · จอง <b>'+w.booked+'</b> คน ('+w.rate+'%) · AI ตอบ '+w.answers+' ครั้ง</span>'+
     (w.topics.length?'<span>ถามบ่อย: '+w.topics.map(function(t){ return esc(t.name)+' '+t.pct+'%'; }).join(' · ')+'</span>':'')+
