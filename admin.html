@@ -174,6 +174,15 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .aif{display:inline-flex;align-items:center;gap:7px;background:var(--elev);border:1px solid var(--line);border-radius:999px;padding:5px 11px 5px 6px;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;min-height:0}
 .aif i{width:26px;height:15px;border-radius:99px;background:var(--line);position:relative;flex:0 0 26px}.aif i:after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--faint);transition:left .15s}
 .aif.on{color:var(--fg);border-color:rgba(121,192,138,.45)}.aif.on i{background:var(--ok)}.aif.on i:after{left:13px;background:#fff}
+/* ชั่วโมงที่ปรับได้เอง: ตัวเลือกติดท้ายสวิตช์ (เตือนคิว) · ตัวเลขในการ์ดสรุป (หยุด AI) */
+.aisel{-webkit-appearance:none;appearance:none;font:inherit;cursor:pointer;color:var(--fg);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b9a77a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 9px center;min-height:0}
+.aisel:disabled{cursor:default;opacity:.45}
+.aifg{display:inline-flex;align-items:stretch}.aifg .aif{border-radius:999px 0 0 999px}
+.aifg .aisel{border:1px solid var(--line);border-left:1px dashed var(--line);border-radius:0 999px 999px 0;background-color:var(--elev);font-size:12px;font-weight:600;padding:0 24px 0 10px}
+.aifg.on .aisel{border-color:rgba(121,192,138,.45);border-left-color:rgba(121,192,138,.25)}
+.aih-st.ed{position:relative;transition:border-color .15s}.aih-st.ed:hover,.aih-st.ed:focus-within{border-color:rgba(201,169,106,.55)}
+.aih-st .aisel{display:inline-block;width:auto;max-width:100%;font-size:19px;font-weight:600;line-height:1.2;padding:0 17px 0 2px;border:0;background-position:right 1px center}
+.aisel option{background:var(--surface);color:var(--fg)}
 .aiwk{border:1px solid var(--line);border-radius:14px;padding:9px 14px;margin-bottom:12px;background:var(--surface);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 .aiwk>b{font-size:13px;color:var(--fg);font-weight:600}.aiwk span b{color:var(--gold-soft);font-weight:600}
 .gapf textarea{width:100%;margin-top:8px;font:inherit;font-size:13px;background:var(--elev);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px;box-sizing:border-box}
@@ -623,7 +632,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P177-AIBOOKSTEPS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P178-AIHOURS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -862,7 +871,16 @@ function aiHeroHtml(d){ var on=!!d.on;
     '<div class="aih-stats">'+
       '<div class="aih-st'+(d.waiting?' hot':'')+'"><b>'+(d.waiting||0)+'</b><span>🔔 รอพนักงานตอบ</span></div>'+
       '<div class="aih-st"><b>'+(d.today||0)+'</b><span>💬 ลูกค้าทักวันนี้</span></div>'+
-      '<div class="aih-st"><b>'+(d.hours||4)+' ชม.</b><span>⏸ หยุด AI ครั้งละ</span></div></div></div>'; }
+      '<label class="aih-st ed" title="แตะเพื่อเปลี่ยน · ใช้กับการหยุด AI ครั้งถัดไป">'+hourSel('pause',d.hours||4,d.hour_opts,'หยุด AI ครั้งละกี่ชั่วโมง')+'<span>⏸ หยุด AI ครั้งละ · แตะเปลี่ยน</span></label></div></div>'; }
+/* ตัวเลือกชั่วโมง (ตัวเลือกมาจากเซิร์ฟเวอร์ AI_HOUR_OPTS_ · เปลี่ยนแล้วบันทึกทันที) */
+function hourSel(k,v,opts,aria,off){ opts=(opts&&opts.length)?opts.slice():[v]; if(opts.indexOf(v)<0) opts.push(v);
+  return '<select class="aisel" aria-label="'+aria+'"'+(off?' disabled':'')+' onchange="aiHours(\''+k+'\',this)">'+opts.sort(function(a,b){ return a-b; }).map(function(h){ return '<option value="'+h+'"'+(h===v?' selected':'')+'>'+h+' ชม.</option>'; }).join('')+'</select>'; }
+function aiHours(k,el){ var h=Number(el.value), prev=k==='pause'?(CHATD&&CHATD.hours):(INS&&INS.flags&&INS.flags.remind_h); el.disabled=true;
+  api('aiSetHours',{ key:k, h:h }).then(function(r){ if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); el.value=prev; el.disabled=false; return; }
+    if(k==='pause'){ if(CHATD) CHATD.hours=r.data.pause; } else if(INS&&INS.flags) INS.flags.remind_h=r.data.remind;   // อัปเดตเฉพาะค่าที่เปลี่ยน
+    if(CHATD) renderChats(CHATD); else renderIns();
+    toast(k==='pause'?('⏸ หยุด AI ครั้งละ '+h+' ชม. · ใช้กับการหยุดครั้งถัดไป'):('⏰ เตือนลูกค้าก่อนเวลานัด '+h+' ชม.')); })
+  .catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); el.value=prev; el.disabled=false; }); }
 function aiToggle(btn){ var want=!(CHATD&&CHATD.on);
   if(want && !confirm('เปิด AI ตอบแชท LINE?\n\nAI จะเริ่มตอบลูกค้าทุกคนที่ทักเข้ามาทันที')) return;
   api('aiSetEnabled',{ on:want }).then(function(r){
@@ -894,11 +912,12 @@ function loadUsage(per){ if(per) USEPER=per;
 /* ===== งานของแท็บแชท: รายงาน 7 วัน · ลูกค้าถามแล้วยังไม่จอง · คำถามที่ AI ตอบไม่ได้ · สวิตช์ฟีเจอร์ (ข้อมูลจาก aiInsights_) ===== */
 var INS=null;
 function aiFlagsHtml(f){ if(!f) return ''; var sw=function(k,on,lab){ return '<button class="aif'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" onclick="aiFlag(\''+k+'\','+(!on)+')"><i></i>'+lab+'</button>'; };
-  return sw('vision',f.vision,'🖼 ดูรูปลูกค้า')+sw('remind',f.remind,'⏰ เตือนคิวก่อนนัด 24 ชม.'); }
+  return sw('vision',f.vision,'🖼 ดูรูปลูกค้า')+
+    '<span class="aifg'+(f.remind?' on':'')+'">'+sw('remind',f.remind,'⏰ เตือนคิวก่อนนัด')+hourSel('remind',f.remind_h||24,f.remind_opts,'เตือนคิวก่อนนัดกี่ชั่วโมง',!f.remind)+'</span>'; }
 function aiWeekHtml(d){ var w=d.weekly; if(!w) return '';
-  return '<div class="aiwk"><b>📈 7 วันที่ผ่านมา</b><span>ทัก <b>'+w.users+'</b> คน · จอง <b>'+w.booked+'</b> คน ('+w.rate+'%) · AI ตอบ '+w.answers+' ครั้ง</span>'+
-    (w.topics.length?'<span>ถามบ่อย: '+w.topics.map(function(t){ return esc(t.name)+' '+t.pct+'%'; }).join(' · ')+'</span>':'')+
-    (w.handoffs.length?'<span>ส่งต่อเพราะ: '+w.handoffs.map(function(h){ return esc(h.reason)+' ('+h.n+')'; }).join(' · ')+'</span>':'')+'</div>'; }
+  return '<div class="aiwk"><b>📈 7 วันที่ผ่านมา</b><span>ลูกค้าทักมา <b>'+w.users+'</b> คน · จองคิวแล้ว <b>'+w.booked+'</b> คน ('+w.rate+'%) · AI ตอบ '+w.answers+' ครั้ง</span>'+
+    (w.topics.length?'<span>เรื่องที่ถามบ่อย: '+w.topics.map(function(t){ return esc(t.name)+' '+t.pct+'%'; }).join(' · ')+'</span>':'')+
+    (w.handoffs.length?'<span>ส่งต่อพนักงาน: '+w.handoffs.map(function(h){ return esc(h.reason)+' '+h.n+' ครั้ง'; }).join(' · ')+'</span>':'')+'</div>'; }
 function aiWorkHtml(d){ var leads=d.leads||[], gaps=d.gaps||[];
   var L='<div class="card"><h2>🎯 ถามแล้วยังไม่จอง ('+leads.length+')</h2>'+(leads.length?
       '<div class="mini" style="margin:-4px 0 6px">ถามราคา/ผม/คิวกับ AI แต่เงียบไปเกิน 1 วัน และยังไม่มีคิว — ทักตามใน LINE OA Manager แล้วกด ✓</div>'+

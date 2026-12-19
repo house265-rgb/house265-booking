@@ -379,7 +379,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P177-AIBOOKSTEPS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P178-AIHOURS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -959,7 +959,7 @@ function promoBar(){ if(!CART.length)return '';
     if(!(pd>0)) return '<div class="promobar" style="border-color:var(--crit)"><div style="min-width:0"><b style="color:var(--crit)">⚠ '+esc(window._promoName)+' ใช้กับบิลนี้ไม่ได้แล้ว</b> <span class="mini">บิลเปลี่ยนไป · ยังไม่ได้หักส่วนลด</span></div><button class="chipbtn" onclick="clearPromo()">เอาออก</button></div>';
     return '<div class="promobar"><div style="min-width:0"><b style="color:var(--gold-soft)">🎁 '+esc(window._promoName)+'</b> <span class="mini">ลด '+fmt(pd)+' ฿</span></div><button class="chipbtn" style="border-color:var(--crit);color:var(--crit)" onclick="clearPromo()">ยกเลิกโปร</button></div>'; }
   var n=matchingPromos().length;
-  return '<button class="btn sec" style="margin-top:8px" onclick="openPromoPicker()">🔍 ค้นหาโปรโมชั่น'+(n?(' · มี '+n+' โปรที่ใช้ได้'):'')+'</button>'; }
+  return '<button class="btn sec" style="margin-top:8px" onclick="openPromoPicker()">🔍 ค้นหาโปรโมชัน'+(n?(' · มี '+n+' โปรที่ใช้ได้'):'')+'</button>'; }
 function openPromoPicker(){ var list=matchingPromos(); PROMOLIST=list;
   var h='<div class="mini" style="margin-bottom:10px">เลือกโปรที่ต้องการใช้ · ส่วนลดคิดตามเงื่อนไขอัตโนมัติ (แก้ไม่ได้)</div>';
   if(!list.length){ h+='<div class="empty">ไม่มีโปรที่เข้าเงื่อนไขกับบิลนี้</div>'; }
@@ -974,7 +974,7 @@ function openPromoPicker(){ var list=matchingPromos(); PROMOLIST=list;
     '<br>ใส่ได้เฉพาะ <b>'+PROMO_LTYPES.join(' · ')+'</b> (คั่นด้วย , ได้ · เว้นว่าง = ทุกแบบ)</div>';
   if(!bad.length && !badT.length) h+=list.map(function(x,i){ return '<div class="promopick" onclick="applyPromoPick('+i+')"><div style="flex:1;min-width:0"><b style="font-weight:500">'+esc(x.p.name)+'</b>'+(x.p.show_text?('<div class="mini" style="margin-top:2px">'+esc(x.p.show_text)+'</div>'):'')+'</div><div class="mono" style="color:var(--gold-soft);white-space:nowrap">-'+fmt(x.disc)+' ฿</div></div>'; }).join('');
   h+='<button class="btn sec" style="margin-top:14px" onclick="closeLine()">ปิด</button>';
-  document.getElementById('lmTitle').innerText='🎁 โปรโมชั่น'; document.getElementById('lmBody').innerHTML=h; document.getElementById('lineModal').classList.add('show'); }
+  document.getElementById('lmTitle').innerText='🎁 โปรโมชัน'; document.getElementById('lmBody').innerHTML=h; document.getElementById('lineModal').classList.add('show'); }
 /* ===== ส่วนลดโปรต้องคิดใหม่จากตะกร้า "ปัจจุบัน" เสมอ =====
  * ❗ บั๊ก 21 พ.ย.: เดิมเก็บ "จำนวนเงินส่วนลด" ไว้ตอนกดเลือกโปร (window._disc)
  *   พอแก้ตะกร้าทีหลัง (ลบบรรทัด · เพิ่ม · เปลี่ยนจำนวน) ตัวเลขส่วนลดค้างของเดิม
