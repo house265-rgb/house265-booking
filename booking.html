@@ -525,7 +525,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P176-AIBOOKLINK';
+var BUILD='P177-AIBOOKSTEPS';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -766,6 +766,10 @@ function applyDraft(sel){ DRAFT=sel;
     STATE.bundle=qty; resolveVariant(); }
   else { STATE.size=digits(sel.size||''); STATE.bundle=qty; }    /* นำผมมาเอง / ขยับปม */
   if(rmAddonEligible() && (sel.rm_addon_id || sel.no_removal)){ STATE.rmAddon={ answered:true, on:!!sel.rm_addon_id, removalId:String(sel.rm_addon_id||'') }; }
+  /* ซื้อผมร้านเพิ่ม (นำผมมาเอง/ขยับปม/ถอด) — ลูกค้าตอบ AI ไว้แล้ว */
+  if(sel.addon && addonEligible()){ var ad=sel.addon; STATE.addon.on=true; STATE.addon.technique=isRemoval()?String(ad.technique||''):STATE.technique; STATE.addon.track='std';
+    STATE.addon.grade=String(ad.grade||''); STATE.addon.texture=String(ad.texture||''); STATE.addon.color=String(ad.color||''); STATE.addon.size=digits(ad.size||'');
+    aResolveVariant(); STATE.addon.qty=Math.max(1,Number(ad.qty)||1); }
   if(sel.tech_id){ var t=(CAT.technicians||[]).filter(function(x){ return String(x.tech_id)===String(sel.tech_id); })[0]; if(t){ STATE.techId=String(t.tech_id); STATE.techName=String(t.name||''); buildStaff(); } }
   STEP=2; if(!stepValid()){ renderStep(); draftBanner(isRemoval()?'เลือกงานถอดให้ครบ แล้วกด “ถัดไป” นะคะ':(rmAddonEligible()&&!STATE.rmAddon.answered?'ตอบคำถามเรื่องถอดผมเก่า แล้วกด “ถัดไป” นะคะ':'ผมที่เลือกไว้ตอนนี้ไม่พอ/ไม่ครบ เลือกใหม่ได้เลยนะคะ')); return; }
   if(sel.date){ var d=String(sel.date).split('-'); calY=Number(d[0]); calM=Number(d[1])-1; STATE.date=String(sel.date); DRAFT_START=String(sel.start||''); }
