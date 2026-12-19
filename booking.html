@@ -280,6 +280,9 @@
   .hqbtn{background:var(--warn);color:#1a1510;border:0;border-radius:9px;padding:8px 14px;
     font:inherit;font-size:13px;font-weight:600;cursor:pointer}
   .myq{border:1px solid var(--gold-dim);border-radius:14px;background:var(--panel);padding:16px;margin:12px 0}
+  .draftbar{margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid var(--gold-dim);background:linear-gradient(135deg,rgba(201,168,106,.14),rgba(201,168,106,.04))}
+  .draftbar .dt{font-size:14px;font-weight:600;color:var(--gold-soft)}.draftbar .ds{font-size:13px;color:var(--muted);margin-top:3px}
+  .draftbar .dbtn{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.draftbar .dbtn button{flex:1;min-width:120px;padding:9px 10px;border-radius:10px;border:1px solid var(--gold-dim);background:transparent;color:var(--gold-soft);font:inherit;font-size:13px;cursor:pointer}
   .myq .myqh{font-size:16px;font-weight:600;color:var(--gold-soft)}
   .myq .myqs{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
   .myq .myqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line-soft);border-radius:11px;padding:10px 12px;margin-bottom:8px}
@@ -522,7 +525,7 @@ function _busyOff(btn){ _BUSY=Math.max(0,_BUSY-1); if(!_BUSY) _busyBar(false);
  * มือถือลูกค้า (โดยเฉพาะเบราว์เซอร์ใน LINE) แคชหน้าเว็บไว้นานมาก หน้าเก่าคุยกับหลังบ้านใหม่
  * แล้วใบจองโหว่โดยไม่มีใครรู้ (เกิดจริง 16 พ.ย. 2026 — ใบจองขึ้นช่องว่างกับคำว่า undefined)
  * จึงโหลดใหม่ให้เงียบ ๆ ครั้งเดียว ถ้ายังไม่ตรงอีกค่อยบอกลูกค้าให้ติดต่อร้าน */
-var BUILD='P175-AIREMIND24';
+var BUILD='P176-AIBOOKLINK';
 /* ❗ 24 พ.ย.: เดิมเทียบแบบต้องเท่ากันเป๊ะ (sv===BUILD) แต่เซิร์ฟเวอร์ส่ง '2026-11-24-P95-DAILY'
  *   ส่วนหน้าเว็บเก็บ 'P95-DAILY' → ไม่มีวันเท่ากัน ลูกค้า "ทุกคน" จึงโดนรีโหลดฟรี 1 รอบ
  *   แล้วเจอคำเตือนค้างหน้าจอตั้งแต่ยังไม่เริ่มจอง ทั้งที่ระบบปกติดี
@@ -679,7 +682,8 @@ function startWizard(){ document.getElementById('loadingBox').style.display='non
   document.getElementById('wizard').style.display='block';
   document.getElementById('navBar').style.display='block';
   renderStep();
-  openLotLink(); }     /* ลิงก์ล็อตที่ร้านส่งให้ทางไลน์ (?lot=B00042) */
+  openLotLink();       /* ลิงก์ล็อตที่ร้านส่งให้ทางไลน์ (?lot=B00042) */
+  openDraftLink(); }   /* ลิงก์จองที่ผู้ช่วย AI กรอกบริการไว้ให้ (?d=Dxxxxxxxxxx) */
 function gateMyQueues(){ myMigrate();
   var items=myList().map(function(x){ return { booking_id:x.booking_id, phone:x.phone||phoneOfPass(x.pass) }; });
   /* ไม่มีอะไรให้ถามเลย (ไม่มีใบในเครื่อง และไม่ได้เปิดผ่าน LINE) → เลือกบริการทันที ไม่ต้องรอ */
@@ -732,6 +736,54 @@ function openLotLink(){ var m=String(location.search||'').match(/[?&]lot=([A-Za-
   buildTechniques(); buildModes(); syncModeUI();
   STEP=2; renderStep();
   if(bkStock(all)<=0) showMsg('ผมล็อตนี้ถูกจองไปหมดแล้วค่ะ\n\nเลือกล็อตอื่นที่ยังว่างได้เลยนะคะ','ผมล็อตนี้ไม่ว่างแล้ว'); }
+
+/* ===== ลิงก์จองที่ผู้ช่วย AI กรอกไว้ให้ (19 ธ.ค. 2026 · เจ้าของร้าน: แทนการจองในแชท) =====
+ * เซิร์ฟเวอร์ส่งแค่ "ตัวเลือกบริการ" (ไม่มีชื่อ/เบอร์) → กรอกลง STATE ชุดเดียวกับที่ลูกค้ากดเอง → ตรวจด้วย stepValid() ตัวเดิม
+ *   ครบถึงวันเวลา + เวลายังว่าง → ขั้น 4 (สรุป & ชำระมัดจำ) · ไม่มีวันเวลา → ขั้น 3 · ผมไม่พอ/ยังไม่ได้ตอบเรื่องถอด → ขั้น 2
+ * ⛔ ไม่ข้ามด่านใด: ชื่อ เบอร์ สลิป ลูกค้ากรอกเอง · ราคา/สต็อก/คิวซ้ำ/สลิป เซิร์ฟเวอร์ตรวจใหม่ตอนยืนยัน · ย้อนกลับแก้ได้ทุกขั้น */
+var DRAFT=null, DRAFT_START='';
+function openDraftLink(){ var m=String(location.search||'').match(/[?&]d=(D[0-9A-F]{10})\b/); if(!m) return;
+  callApi('bookDraft',{ id:m[1] }).then(function(r){
+    if(!r||!r.ok){ showMsg((r&&r.code==='EXPIRED')?'ลิงก์นี้หมดอายุแล้วค่ะ (ใช้ได้ 48 ชม.)\n\nเลือกบริการใหม่ได้เลย หรือทักแชทร้านให้ส่งลิงก์ใหม่นะคะ':'เปิดลิงก์นี้ไม่ได้ค่ะ\n\nเลือกบริการเองได้เลยนะคะ','ลิงก์จอง'); return; }
+    applyDraft(r.data.sel||{}); }).catch(function(){ showMsg('เปิดลิงก์ไม่สำเร็จค่ะ เลือกบริการเองได้เลยนะคะ','ลิงก์จอง'); }); }
+function applyDraft(sel){ DRAFT=sel;
+  var sv=(CAT.services||[]).filter(function(x){ return String(x.acct_name).trim()===String(sel.technique||'').trim(); })[0];
+  if(!sv && sel.mode!=='removal'){ showMsg('บริการในลิงก์นี้ยังไม่เปิดจองค่ะ เลือกบริการเองได้เลยนะคะ','ลิงก์จอง'); return; }
+  STATE.mode=String(sel.mode||'new'); if(sv){ STATE.serviceId=sv.service_id; STATE.technique=sv.acct_name; }
+  resetHair(); buildTechniques(); buildModes(); syncModeUI();
+  var qty=Math.max(1,Number(sel.qty)||1);
+  if(isRemoval()) STATE.removalId=String(sel.removal_id||'');
+  else if(isNew() && sel.lot_id){ var lot=(CAT.lots||[]).filter(function(l){ return String(l.batch_id)===String(sel.lot_id); })[0];
+    if(lot){ STATE.track='lot'; STATE.grade=String(lot.grade||''); STATE.texture=String(lot.texture||''); STATE.color=String(lot.color||''); STATE.size=digits(lot.length_in);
+      var lv=lotLevels(lot), pick=lv.filter(function(n){ return n>=qty; })[0]||lv[lv.length-1]||0; if(pick>0) STATE.lotQty[lot.batch_id]=pick; } }
+  else if(isNew()){
+    /* ตัวเลือกที่ AI ไม่ได้ระบุ (เช่น เกรด/ลักษณะ) → เติมจากรุ่นที่ตรงกับที่ระบุและว่างมากสุด (หลักเดียวกับ bestMatched) */
+    var want={ grade:String(sel.grade||''), texture:String(sel.texture||''), color:String(sel.color||''), size:digits(sel.size||'') };
+    var cand=variantsAvail().filter(function(v){ return DIMS.every(function(d){ return !want[d.k] || fieldEq(d,v[d.f],want[d.k]); }); })
+      .sort(function(a,b){ return bkStock(b)-bkStock(a); })[0];
+    if(cand){ STATE.grade=String(cand.grade||''); STATE.texture=String(cand.texture||''); STATE.color=String(cand.color||''); STATE.size=digits(cand.length_in); }
+    else { STATE.grade=want.grade; STATE.texture=want.texture; STATE.color=want.color; STATE.size=want.size; }
+    STATE.bundle=qty; resolveVariant(); }
+  else { STATE.size=digits(sel.size||''); STATE.bundle=qty; }    /* นำผมมาเอง / ขยับปม */
+  if(rmAddonEligible() && (sel.rm_addon_id || sel.no_removal)){ STATE.rmAddon={ answered:true, on:!!sel.rm_addon_id, removalId:String(sel.rm_addon_id||'') }; }
+  if(sel.tech_id){ var t=(CAT.technicians||[]).filter(function(x){ return String(x.tech_id)===String(sel.tech_id); })[0]; if(t){ STATE.techId=String(t.tech_id); STATE.techName=String(t.name||''); buildStaff(); } }
+  STEP=2; if(!stepValid()){ renderStep(); draftBanner(isRemoval()?'เลือกงานถอดให้ครบ แล้วกด “ถัดไป” นะคะ':(rmAddonEligible()&&!STATE.rmAddon.answered?'ตอบคำถามเรื่องถอดผมเก่า แล้วกด “ถัดไป” นะคะ':'ผมที่เลือกไว้ตอนนี้ไม่พอ/ไม่ครบ เลือกใหม่ได้เลยนะคะ')); return; }
+  if(sel.date){ var d=String(sel.date).split('-'); calY=Number(d[0]); calM=Number(d[1])-1; STATE.date=String(sel.date); DRAFT_START=String(sel.start||''); }
+  STEP=3; renderStep();
+  if(!sel.date) draftBanner('เลือกวันและเวลาที่สะดวก แล้วกด “ถัดไป” นะคะ'); }
+/* หลังโหลดเวลาว่างของวันในลิงก์: เวลาที่ตกลงไว้ยังว่าง → ข้ามไปขั้น 4 · ไม่ว่างแล้ว → บอกให้เลือกใหม่ */
+function draftPickTime(d){ if(!DRAFT_START) return; var want=DRAFT_START; DRAFT_START='';
+  var s=(d&&d.slots||[]).filter(function(x){ return x.time===want; })[0];
+  if(!s){ draftBanner('เวลา '+want+' น. ที่คุยไว้มีคนจองแล้ว เลือกเวลาใหม่ได้เลยนะคะ'); return; }
+  STATE.startTime=s.time; STATE.endTime=fmtEnd(s.min); STEP=4; renderStep(); draftBanner(''); }
+function draftBanner(msg){ var old=document.getElementById('draftBar'); if(old) old.remove(); if(!DRAFT) return;
+  var host=document.querySelector('.step[data-step="'+STEP+'"]'); if(!host) return;
+  var b=document.createElement('div'); b.id='draftBar'; b.className='draftbar';
+  b.innerHTML='<div class="dt">✨ ผู้ช่วย AI ของร้านกรอกบริการไว้ให้แล้ว</div><div class="ds">'+(msg?esc(msg):'ตรวจสอบรายการให้ถูกต้องก่อนชำระมัดจำนะคะ')+'</div>'+
+    (STEP===4?'<div class="dbtn"><button type="button" onclick="draftEdit(2)">แก้บริการ / ผม</button><button type="button" onclick="draftEdit(3)">แก้วัน / เวลา</button></div>':'');
+  host.insertBefore(b, host.children[1]||null); }
+function draftNoDay(){ if(!DRAFT_START) return; DRAFT_START=''; draftBanner('วันที่คุยไว้ไม่มีเวลาว่างแล้ว เลือกวันใหม่ได้เลยนะคะ'); }
+function draftEdit(n){ STEP=n; renderStep(); draftBanner(n===3?'เลือกวันเวลาใหม่ แล้วกด “ถัดไป”':'แก้ได้เลย แล้วกด “ถัดไป”'); }
 
 /* ================= STEP 1 builders ================= */
 function buildTechniques(){ var box=document.getElementById('techList'); box.innerHTML='';
@@ -1413,15 +1465,16 @@ function loadAvailability(){ STATE.startTime=''; var area=document.getElementByI
 function onAvail(res){ LASTAVAIL=(res&&res.ok)?res.data:null; var area=document.getElementById('timeArea');
   if(!res||!res.ok){ area.innerHTML='<div class="warnbox" style="display:block">'+esc((res&&res.message)||'เกิดข้อผิดพลาด')+'</div>'; return; }
   var d=res.data; if(d.holiday){ area.innerHTML='<div class="warnbox" style="display:block">'+
-    (d.reason==='no_tech'?'วันที่เลือกไม่มีช่างเข้างาน กรุณาเลือกวันอื่น':'วันที่เลือกร้านหยุด กรุณาเลือกวันอื่น')+'</div>'; return; }
-  if(!d.slots||!d.slots.length){ area.innerHTML='<div class="warnbox" style="display:block">ขออภัย วันนี้ไม่มีเวลาว่างพอสำหรับบริการนี้ กรุณาเลือกวันอื่น</div>'; return; }
+    (d.reason==='no_tech'?'วันที่เลือกไม่มีช่างเข้างาน กรุณาเลือกวันอื่น':'วันที่เลือกร้านหยุด กรุณาเลือกวันอื่น')+'</div>'; draftNoDay(); return; }
+  if(!d.slots||!d.slots.length){ area.innerHTML='<div class="warnbox" style="display:block">ขออภัย วันนี้ไม่มีเวลาว่างพอสำหรับบริการนี้ กรุณาเลือกวันอื่น</div>'; draftNoDay(); return; }
   var reco=d.slots.filter(function(s){return s.recommended;}), other=d.slots.filter(function(s){return !s.recommended;});
   var html='';
   if(reco.length) html+='<div class="slotgrp"><div class="h">⭐ เวลาแนะนำ</div><div class="slots">'+reco.map(slotHtml).join('')+'</div></div>';
   if(other.length) html+='<div class="slotgrp"><div class="h alt">เวลาว่างอื่น</div><div class="slots">'+other.map(slotHtml).join('')+'</div></div>';
   area.innerHTML=html;
   [].forEach.call(area.querySelectorAll('.slot'),function(el){ el.onclick=function(){ STATE.startTime=el.dataset.start; STATE.endTime=el.dataset.end;
-    [].forEach.call(area.querySelectorAll('.slot'),function(x){x.classList.remove('sel');}); el.classList.add('sel'); refreshNav(); }; }); }
+    [].forEach.call(area.querySelectorAll('.slot'),function(x){x.classList.remove('sel');}); el.classList.add('sel'); refreshNav(); }; });
+  if(DRAFT_START) draftPickTime(d); }
 function slotHtml(s){ return '<div class="slot'+(s.recommended?' reco':'')+'" data-start="'+s.time+'" data-end="'+fmtEnd(s.min)+'">'+(s.recommended?'<span class="star">⭐</span>':'')+'<div class="tm">'+s.time+'</div><div class="meta">ว่าง '+s.techs+' ช่าง</div></div>'; }
 function fmtEnd(startMin){ var dur=(LASTAVAIL&&LASTAVAIL.durationMin)||0; var m=Number(startMin)+dur; return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
 
