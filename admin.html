@@ -632,7 +632,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P185-AISALESTALK'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P186-AILEADSALL'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -919,7 +919,7 @@ function aiWeekHtml(d){ var w=d.weekly; if(!w) return '';
     (w.topics.length?'<span>เรื่องที่ถามบ่อย: '+w.topics.map(function(t){ return esc(t.name)+' '+t.pct+'%'; }).join(' · ')+'</span>':'')+
     (w.handoffs.length?'<span>ส่งต่อพนักงาน: '+w.handoffs.map(function(h){ return esc(h.reason)+' '+h.n+' ครั้ง'; }).join(' · ')+'</span>':'')+'</div>'; }
 function aiWorkHtml(d){ var leads=d.leads||[], gaps=d.gaps||[];
-  var L='<div class="card"><h2>🎯 ถามแล้วยังไม่จอง ('+leads.length+')</h2>'+(leads.length?
+  var L='<div class="card"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">🎯 ถามแล้วยังไม่จอง ('+leads.length+')'+(leads.length>1?'<button class="btn sm sec" style="margin-left:auto" onclick="leadAll(this,'+leads.length+')">✓ ทักแล้วทั้งหมด</button>':'')+'</h2>'+(leads.length?
       '<div class="mini" style="margin:-4px 0 6px">ถามราคา/ผม/คิวกับ AI แต่เงียบไปเกิน 1 วัน และยังไม่มีคิว — ทักตามใน LINE OA Manager แล้วกด ✓</div>'+
       leads.map(function(x){ return '<div class="chrow"><div class="chn"><b>'+esc(x.name)+'</b> <span class="mini" style="margin:0">· '+esc(x.ago)+'</span></div>'+(x.msg?'<div class="chm">"'+esc(x.msg)+'"</div>':'')+
         '<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(x.uid)+'" onclick="leadDone(this)">✓ ทักแล้ว</button></div></div>'; }).join(''):'<div class="empty">ไม่มีลูกค้าค้าง</div>')+'</div>';
@@ -938,6 +938,9 @@ function aiFlag(k,on){ api('aiSetFlag',{ key:k, on:on }).then(function(r){ if(!r
     INS=r.data; renderIns(); toast(r.data.note||((on?'เปิด':'ปิด')+(k==='vision'?'การดูรูปลูกค้า':'การเตือนคิวล่วงหน้า')+'แล้ว'), !!r.data.note); }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function leadDone(btn){ api('aiLeadFollowed',{ uid:btn.getAttribute('data-uid') }).then(function(r){ if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
     INS.leads=r.data.leads; renderIns(); toast('✓ บันทึกว่าทักแล้ว'); }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
+function leadAll(btn,n){ if(!confirm('บันทึกว่าทักตามแล้วทั้ง '+n+' คน?')) return; btn.disabled=true;
+  api('aiLeadFollowed',{ all:true }).then(function(r){ if(!r||!r.ok){ btn.disabled=false; toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
+    INS.leads=r.data.leads; renderIns(); toast('✓ บันทึกว่าทักแล้ว '+r.data.done+' คน'); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function gapOpen(btn){ var row=btn.closest('.gap'); row.querySelector('.gapf').classList.remove('hide'); row.querySelector('.gapb').classList.add('hide'); row.querySelector('textarea').focus(); }
 function gapRes(btn,p,msg){ api('aiGapResolve',p).then(function(r){ if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
     INS.gaps=r.data.gaps; INS.topics=r.data.topics; renderIns(); toast(msg); }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
