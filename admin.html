@@ -183,14 +183,23 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .aih-st.ed{position:relative;transition:border-color .15s}.aih-st.ed:hover,.aih-st.ed:focus-within{border-color:rgba(201,169,106,.55)}
 .aih-st .aisel{display:inline-block;width:auto;max-width:100%;font-size:19px;font-weight:600;line-height:1.2;padding:0 17px 0 2px;border:0;background-position:right 1px center}
 .aisel option{background:var(--surface);color:var(--fg)}
+.aif.aim{cursor:default;padding-left:12px}.aimod .aisel{max-width:220px}
 .aiwk{border:1px solid var(--line);border-radius:14px;padding:9px 14px;margin-bottom:12px;background:var(--surface);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 .aiwk>b{font-size:13px;color:var(--fg);font-weight:600}.aiwk span b{color:var(--gold-soft);font-weight:600}
 .gapf textarea{width:100%;margin-top:8px;font:inherit;font-size:13px;background:var(--elev);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px;box-sizing:border-box}
 .gapr{display:flex;gap:8px;margin-top:6px;align-items:center}.gapr select{flex:1;min-width:0;font:inherit;font-size:13px;background:var(--elev);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px}
 .chbadge{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--crit);color:#fff;font-size:11px;font-weight:600;line-height:16px}
-.chrow{padding:10px 0;border-top:1px solid var(--line)}.chrow:first-of-type{border-top:0}
-.chn{font-size:14px}.chm{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.chst{font-size:13px;color:var(--warn);margin-top:6px}
-.chbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+/* แท็บ AI แชท แบบกระชับ (20 ธ.ค. 2026 · เจ้าของร้าน: กรอบเว้นที่ว่างเยอะ เลื่อนหาชื่อลูกค้ายาก) — 1 แถว = ชื่อ+ข้อความล่าสุด 1 บรรทัด + ปุ่มด้านขวา */
+#paneChat .card{padding:12px 14px;margin-bottom:10px}#paneChat .card h2{margin:0 0 4px;font-size:14.5px}
+#paneChat .card.chmin h2{margin:0}#paneChat .card.chmin h2 .mini{margin:0 auto 0 6px;font-weight:400;color:var(--faint)}
+.chrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.chrow:first-of-type{border-top:0}
+.chl{flex:1;min-width:0}.chn{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cht{color:var(--faint);font-size:11.5px;margin-left:6px}
+.chm{font-size:12.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chst{font-size:12px;color:var(--warn);margin-top:2px}
+.chbtns{display:flex;gap:6px;flex-shrink:0}.chbtns .btn.sm{padding:5px 10px;font-size:12px;min-height:0}
+.chrow.gap{flex-wrap:wrap}.chrow.gap .gapf{flex-basis:100%}
+.chhint{font-size:11.5px;color:var(--faint);margin:0 0 2px}
+.chq{flex:1;min-width:120px;max-width:220px;font:inherit;font-size:12.5px;font-weight:400;background:var(--elev);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.chmore{display:block;width:100%;margin-top:6px}
 .pill{display:inline-block;font-size:10px;padding:2px 7px;border-radius:999px;margin-left:5px;white-space:nowrap}
 .pill.hot{background:rgba(217,138,138,.16);color:var(--crit)}
 .pill.warm{background:rgba(217,164,65,.14);color:var(--warn)}
@@ -520,7 +529,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
   <div class="tabbar">
     <button class="tabbtn on" data-t="dash" onclick="setTab('dash')">📊 ภาพรวม</button>
     <button class="tabbtn" data-t="queue" onclick="setTab('queue')">📅 คิวงาน</button>
-    <button class="tabbtn" data-t="chat" onclick="setTab('chat')">💬 แชท LINE<span id="chatBadge" class="chbadge hide"></span></button>
+    <button class="tabbtn" data-t="chat" onclick="setTab('chat')">🤖 AI แชท<span id="chatBadge" class="chbadge hide"></span></button>
     <button class="tabbtn" data-t="tech" onclick="setTab('tech')">👩‍🔧 ช่าง</button>
     <button class="tabbtn" data-t="acct" onclick="setTab('acct')">💰 บัญชี</button>
     <button class="tabbtn" data-t="settings" onclick="setTab('settings')">⚙️ ตั้งค่า</button>
@@ -541,7 +550,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
   </div>
 
   <!-- ===== QUEUE ===== -->
-  <div id="paneChat" class="tabpane hide"><div class="paneHead"><h2>💬 แชท LINE</h2><button class="lo" onclick="refreshTab(this)">↻ รีเฟรช</button></div><div id="chatBody"><div class="empty">กำลังโหลด…</div></div></div>
+  <div id="paneChat" class="tabpane hide"><div class="paneHead"><h2>🤖 AI แชท</h2><button class="lo" onclick="refreshTab(this)">↻ รีเฟรช</button></div><div id="chatBody"><div class="empty">กำลังโหลด…</div></div></div>
   <div id="paneQueue" class="tabpane hide"><div class="paneHead"><h2>📅 คิวงาน</h2><button class="lo" onclick="refreshTab(this)">↻ รีเฟรช</button></div><div id="queueBody"><div class="empty">กำลังโหลด…</div></div></div>
 
   <!-- ===== TECH ===== -->
@@ -632,7 +641,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P189-AISHORT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P190-AIPERSONA'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -842,22 +851,34 @@ function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
  * ข้อมูลทั้งหมดคิดที่เซิร์ฟเวอร์ (aiChatsList_) · หน้านี้แค่วาด · ไม่มีประวัติแชท (ดูใน OA Manager) */
 function chatLeft(m){ m=Number(m)||0; var h=Math.floor(m/60), n=m%60; return (h?h+' ชม. ':'')+(n||!h?n+' นาที':''); }
 function chatBadge(n){ var b=document.getElementById('chatBadge'); if(!b) return; b.textContent=n||''; b.classList.toggle('hide',!n); }
-function chatRow(c,hours){ var head='<div class="chn"><b>'+esc(c.name)+'</b> <span class="mini" style="margin:0">· '+esc(String(c.at||'').slice(5,16).replace('-','/'))+'</span>'+(c.tag?' <span class="chtag">'+esc(c.tag)+'</span>':'')+'</div>'+
-    (c.msg?'<div class="chm">"'+esc(c.msg)+'"</div>':'');
-  if(c.paused) return '<div class="chrow">'+head+(c.reason?'<div class="mini" style="margin-top:2px">เรื่อง: '+esc(c.reason)+'</div>':'')+
-    '<div class="chst">⏸ AI หยุดอยู่ถึง '+esc(String(c.until).slice(11,16))+' (เหลือ '+chatLeft(c.left_min)+')</div>'+
+function chatRow(c,hours){
+  var left='<div class="chl"><div class="chn"><b>'+esc(c.name)+'</b><span class="cht">'+esc(String(c.at||'').slice(5,16).replace('-','/'))+'</span>'+(c.tag?' <span class="chtag">'+esc(c.tag)+'</span>':'')+'</div>'+
+    (c.msg?'<div class="chm" title="'+esc(c.msg)+'">'+esc(c.msg)+'</div>':'');
+  var key=esc(String(c.name||'')+' '+String(c.msg||'')).toLowerCase();
+  if(c.paused) return '<div class="chrow" data-q="'+key+'">'+left+'<div class="chst">⏸ หยุดถึง '+esc(String(c.until).slice(11,16))+' · เหลือ '+chatLeft(c.left_min)+(c.reason?' · '+esc(c.reason):'')+'</div></div>'+
     '<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'extend\')">+'+hours+' ชม.</button><button class="btn sm" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'resume\')">▶ ให้ AI ตอบต่อ</button></div></div>';
-  return '<div class="chrow">'+head+'<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'pause\')">⏸ หยุด AI '+hours+' ชม.</button></div></div>'; }
+  return '<div class="chrow" data-q="'+key+'">'+left+'</div><div class="chbtns"><button class="btn sm sec" data-uid="'+esc(c.uid)+'" onclick="chatAct(this,\'pause\')" title="หยุด AI '+hours+' ชม.">⏸ หยุด AI</button></div></div>'; }
+var CHAT_SHOW_=15;
+/* ค้นหาชื่อ/ข้อความในรายการ AI กำลังตอบ · ปกติโชว์ 15 คนล่าสุด กด "ดูทั้งหมด" ได้ */
+function chatFilter(q){ q=String(q||'').trim().toLowerCase(); var box=document.getElementById('chatAll'); if(!box) return; var n=0, shown=0;
+  box.querySelectorAll('.chrow').forEach(function(r){ var hit=q?r.getAttribute('data-q').indexOf(q)>=0:(n<CHAT_SHOW_||box.classList.contains('all')); r.classList.toggle('hide',!hit); n++; if(hit) shown++; });
+  var mb=document.getElementById('chatMore'); if(mb) mb.classList.toggle('hide', !!q || box.classList.contains('all') || n<=CHAT_SHOW_);
+  var nf=document.getElementById('chatNone'); if(nf) nf.classList.toggle('hide', !q || shown>0); }
+function chatAllShow(){ var box=document.getElementById('chatAll'); if(box){ box.classList.add('all'); chatFilter(''); } }
 function renderChats(d){ var box=document.getElementById('chatBody'); if(!box) return; chatBadge(d.waiting);
   var w=d.chats.filter(function(c){ return c.paused; }), a=d.chats.filter(function(c){ return !c.paused; });
   CHATD=d;
   box.innerHTML=aiHeroHtml(d)+'<div id="aiUse">'+(USAGE?aiUseHtml(USAGE):'<div class="aiuse"><div class="mini" style="margin:0">กำลังโหลดค่าใช้จ่าย…</div></div>')+'</div>'+
     '<div id="aiWeek">'+(INS?aiWeekHtml(INS):'')+'</div>'+
-    '<div class="aitip">💡 จะเข้าไปตอบลูกค้าเองใน LINE OA Manager → กด <b>⏸ หยุด AI</b> ที่ชื่อลูกค้าก่อน · ครบเวลา AI กลับมาตอบเอง</div>'+
-    '<div class="card"><h2>🔔 รอพนักงานตอบ ('+w.length+')</h2>'+(w.length?w.map(function(c){ return chatRow(c,d.hours); }).join(''):'<div class="empty">ไม่มีลูกค้ารอ</div>')+'</div>'+
-    '<div id="aiWork">'+(INS?aiWorkHtml(INS):'')+'</div>'+
-    '<div class="card"><h2>🤖 AI กำลังตอบ ('+a.length+')</h2>'+(a.length?a.map(function(c){ return chatRow(c,d.hours); }).join(''):'<div class="empty">ยังไม่มีแชทใน '+d.days+' วันล่าสุด</div>')+
-    '<div class="mini">แสดงคนที่คุยภายใน '+d.days+' วันล่าสุด · ใหม่ก่อน</div></div>'; }
+    (w.length?'<div class="card"><h2>🔔 รอพนักงานตอบ ('+w.length+')</h2>'+w.map(function(c){ return chatRow(c,d.hours); }).join('')+'</div>'
+             :'<div class="card chmin"><h2>🔔 รอพนักงานตอบ (0)<span class="mini">ไม่มีลูกค้ารอ</span></h2></div>')+
+    (a.length?'<div class="card"><h2>🤖 AI กำลังตอบ ('+a.length+')<input class="chq" type="search" placeholder="🔍 ค้นหาชื่อลูกค้า" oninput="chatFilter(this.value)"></h2>'+
+      '<div class="chhint">คุยภายใน '+d.days+' วันล่าสุด · ใหม่ก่อน · จะเข้าไปตอบเองกด ⏸ หยุด AI '+d.hours+' ชม. ก่อน</div>'+
+      '<div id="chatAll">'+a.map(function(c,i){ return chatRow(c,d.hours).replace('<div class="chrow"','<div class="chrow'+(i>=CHAT_SHOW_?' hide':'')+'"'); }).join('')+'</div>'+
+      '<div id="chatNone" class="chhint hide" style="padding:8px 0">ไม่พบชื่อนี้</div>'+
+      (a.length>CHAT_SHOW_?'<button id="chatMore" class="btn sm sec chmore" onclick="chatAllShow()">ดูทั้งหมด ('+a.length+')</button>':'')+'</div>'
+     :'<div class="card chmin"><h2>🤖 AI กำลังตอบ (0)<span class="mini">ยังไม่มีแชทใน '+d.days+' วันล่าสุด</span></h2></div>')+
+    '<div id="aiWork">'+(INS?aiWorkHtml(INS):'')+'</div>'; }
 /* ศูนย์ควบคุม AI — สวิตช์เปิด/ปิดทั้งร้าน + ตัวเลขสรุป (สวิตช์เขียน Settings aiEnabled ตัวเดิมผ่าน aiSetEnabled) */
 var CHATD=null;
 function aiHeroHtml(d){ var on=!!d.on;
@@ -913,20 +934,32 @@ function loadUsage(per){ if(per) USEPER=per;
 var INS=null;
 function aiFlagsHtml(f){ if(!f) return ''; var sw=function(k,on,lab){ return '<button class="aif'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" onclick="aiFlag(\''+k+'\','+(!on)+')"><i></i>'+lab+'</button>'; };
   return sw('vision',f.vision,'🖼 ดูรูปลูกค้า')+
-    '<span class="aifg'+(f.remind?' on':'')+'">'+sw('remind',f.remind,'⏰ เตือนคิวก่อนนัด')+hourSel('remind',f.remind_h||24,f.remind_opts,'เตือนคิวก่อนนัดกี่ชั่วโมง',!f.remind)+'</span>'; }
+    '<span class="aifg'+(f.remind?' on':'')+'">'+sw('remind',f.remind,'⏰ เตือนคิวก่อนนัด')+hourSel('remind',f.remind_h||24,f.remind_opts,'เตือนคิวก่อนนัดกี่ชั่วโมง',!f.remind)+'</span>'+aiModelHtml(f); }
+/* เลือกรุ่น AI (20 ธ.ค. 2026 · เจ้าของร้าน) — รายการรุ่น/ราคามาจากเซิร์ฟเวอร์ AI_MODELS_ */
+function aiModelHtml(f){ var ms=f.models||[]; if(!ms.length) return '';
+  return '<span class="aifg on aimod"><span class="aif on aim">🧠 รุ่น AI</span><select class="aisel" aria-label="รุ่น AI" onchange="aiModelSet(this)">'+
+    ms.map(function(m){ return '<option value="'+esc(m.id)+'"'+(m.id===f.model?' selected':'')+'>'+esc(m.name+' · '+m.tag)+'</option>'; }).join('')+'</select></span>'; }
+function aiModelSet(el){ var f=(INS&&INS.flags)||{}, ms=f.models||[], cur=ms.filter(function(m){ return m.id===f.model; })[0]||{x:1}, nx=ms.filter(function(m){ return m.id===el.value; })[0];
+  if(!nx){ el.value=f.model; return; }
+  if(nx.x>cur.x && !confirm('เปลี่ยนเป็น '+nx.name+'?\n\n'+nx.tag+' (เทียบกับ Haiku 5.5)\nค่าใช้จ่ายต่อข้อความจะสูงขึ้นตามนี้ · เปลี่ยนกลับได้ตลอด')){ el.value=f.model; return; }
+  el.disabled=true;
+  api('aiSetModel',{ model:nx.id }).then(function(r){ el.disabled=false; if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); el.value=f.model; return; }
+    if(INS&&INS.flags) INS.flags.model=r.data.model; toast('🧠 เปลี่ยนเป็น '+r.data.name+' แล้ว · มีผลกับข้อความถัดไป'); })
+  .catch(function(){ el.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); el.value=f.model; }); }
 function aiWeekHtml(d){ var w=d.weekly; if(!w) return '';
   return '<div class="aiwk"><b>📈 7 วันที่ผ่านมา</b><span>ลูกค้าทักมา <b>'+w.users+'</b> คน · จองคิวแล้ว <b>'+w.booked+'</b> คน ('+w.rate+'%) · AI ตอบ '+w.answers+' ครั้ง</span>'+
     (w.topics.length?'<span>เรื่องที่ถามบ่อย: '+w.topics.map(function(t){ return esc(t.name)+' '+t.pct+'%'; }).join(' · ')+'</span>':'')+
     (w.handoffs.length?'<span>ส่งต่อพนักงาน: '+w.handoffs.map(function(h){ return esc(h.reason)+' '+h.n+' ครั้ง'; }).join(' · ')+'</span>':'')+'</div>'; }
 function aiWorkHtml(d){ var leads=d.leads||[], gaps=d.gaps||[];
-  var L='<div class="card"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">🎯 ถามแล้วยังไม่จอง ('+leads.length+')'+(leads.length>1?'<button class="btn sm sec" style="margin-left:auto" onclick="leadAll(this,'+leads.length+')">✓ ทักแล้วทั้งหมด</button>':'')+'</h2>'+(leads.length?
-      '<div class="mini" style="margin:-4px 0 6px">ถามราคา/ผม/คิวกับ AI แต่เงียบไปเกิน 1 วัน และยังไม่มีคิว — ทักตามใน LINE OA Manager แล้วกด ✓</div>'+
-      leads.map(function(x){ return '<div class="chrow"><div class="chn"><b>'+esc(x.name)+'</b> <span class="mini" style="margin:0">· '+esc(x.ago)+'</span></div>'+(x.msg?'<div class="chm">"'+esc(x.msg)+'"</div>':'')+
-        '<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(x.uid)+'" onclick="leadDone(this)">✓ ทักแล้ว</button></div></div>'; }).join(''):'<div class="empty">ไม่มีลูกค้าค้าง</div>')+'</div>';
+  var L=leads.length ? '<div class="card"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">🎯 ถามแล้วยังไม่จอง ('+leads.length+')'+(leads.length>1?'<button class="btn sm sec" style="margin-left:auto" onclick="leadAll(this,'+leads.length+')">✓ ทักแล้วทั้งหมด</button>':'')+'</h2>'+
+      '<div class="chhint">ถามกับ AI แล้วเงียบไปเกิน 1 วัน ยังไม่มีคิว — ทักตามใน LINE OA Manager แล้วกด ✓</div>'+
+      leads.map(function(x){ return '<div class="chrow"><div class="chl"><div class="chn"><b>'+esc(x.name)+'</b><span class="cht">'+esc(x.ago)+'</span></div>'+(x.msg?'<div class="chm" title="'+esc(x.msg)+'">'+esc(x.msg)+'</div>':'')+'</div>'+
+        '<div class="chbtns"><button class="btn sm sec" data-uid="'+esc(x.uid)+'" onclick="leadDone(this)">✓ ทักแล้ว</button></div></div>'; }).join('')+'</div>'
+    : '<div class="card chmin"><h2>🎯 ถามแล้วยังไม่จอง (0)<span class="mini">ไม่มีลูกค้าค้าง</span></h2></div>';
   var tops=(d.topics||[]).map(function(t){ return '<option>'+esc(t)+'</option>'; }).join('');
-  var G='<div class="card"><h2>❓ คำถามที่ AI ตอบไม่ได้ ('+gaps.length+')</h2>'+(gaps.length?
-      '<div class="mini" style="margin:-4px 0 6px">ใส่คำตอบครั้งเดียว → เพิ่มลงคลังความรู้ · ครั้งหน้า AI ตอบเองได้ทันที</div>'+
-      gaps.map(function(g){ return '<div class="chrow gap" data-id="'+esc(g.id)+'"><div class="chm" style="color:var(--fg)">"'+esc(g.question)+'"</div><div class="mini" style="margin:2px 0 0">'+esc(String(g.at).slice(5,16).replace('-','/'))+(g.name?' · '+esc(g.name):'')+'</div>'+
+  var G=!gaps.length ? '<div class="card chmin"><h2>❓ คำถามที่ AI ตอบไม่ได้ (0)<span class="mini">AI ตอบได้ทุกคำถาม 🎉</span></h2></div>' : '<div class="card"><h2>❓ คำถามที่ AI ตอบไม่ได้ ('+gaps.length+')</h2>'+(gaps.length?
+      '<div class="chhint">ใส่คำตอบครั้งเดียว → เพิ่มลงคลังความรู้ · ครั้งหน้า AI ตอบเองได้ทันที</div>'+
+      gaps.map(function(g){ return '<div class="chrow gap" data-id="'+esc(g.id)+'"><div class="chl"><div class="chn" style="white-space:normal">'+esc(g.question)+'</div><div class="chm">'+esc(String(g.at).slice(5,16).replace('-','/'))+(g.name?' · '+esc(g.name):'')+'</div></div>'+
         '<div class="gapf hide"><textarea rows="2" placeholder="คำตอบที่อยากให้ AI ตอบ"></textarea><div class="gapr"><select>'+tops+'<option value="ทั่วไป">ทั่วไป</option></select>'+
         '<button class="btn sm" onclick="gapSave(this)">เพิ่มลงคลังความรู้</button></div></div>'+
         '<div class="chbtns gapb"><button class="btn sm sec" onclick="gapSkip(this)">ข้าม</button><button class="btn sm" onclick="gapOpen(this)">✎ ตอบ</button></div></div>'; }).join(''):'<div class="empty">AI ตอบได้ทุกคำถาม 🎉</div>')+'</div>';
