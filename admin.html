@@ -179,13 +179,16 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .aisel:disabled{cursor:default;opacity:.45}
 .aicnt{display:inline-flex;align-items:center;border:1px solid var(--line);border-left:1px dashed var(--line);border-radius:0 999px 999px 0;background:var(--elev);font-size:11.5px;color:var(--muted);padding:0 10px}
 .aifg.on .aicnt{border-color:rgba(121,192,138,.45);border-left-color:rgba(121,192,138,.25)}
-.pst-up{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 10px;font-size:12.5px;color:var(--muted)}.pst-up input[type=date]{font-size:12.5px;padding:4px 6px;min-height:0}
+.pst-up{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 10px;font-size:12.5px;color:var(--muted)}.pst-up input[type=date]{font-size:12.5px;padding:3px 6px;min-height:0}
+.pst-ed{border-style:solid;border-color:rgba(212,175,55,.45)}.pst-edh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.pst-edh img{width:40px;height:40px;object-fit:cover;border-radius:6px}
+.pst-row{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin:4px 0}.pst-l{min-width:62px;color:var(--fg);font-weight:600}.pst-l2{display:block;color:var(--fg);margin-bottom:2px}.pst-h{font-size:11.5px;color:var(--faint)}
+.pst-ck{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}.pst-ck input{margin:0;width:15px;height:15px;min-height:0}
+.pst-fl{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.pst.sel{border-color:rgba(212,175,55,.7)}.pst-t{font-size:11.5px;color:var(--fg);padding:6px 8px 0;line-height:1.35}
 .pst-add{cursor:pointer}.pst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .pst{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--elev);display:flex;flex-direction:column}
 .pst img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--line)}
 .pst-b{position:absolute;top:6px;left:6px;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff}
-.pst-d{font-size:12px;color:var(--muted);padding:6px 8px 0}.pst-a{display:flex;gap:4px;padding:6px 8px 8px}.pst-a .btn{flex:1;padding:4px 2px;font-size:11.5px;min-height:0;white-space:nowrap}.pst-a .btn:last-child{flex:0 0 34px}
-.pst-e{display:flex;flex-direction:column;gap:4px;padding:0 8px 8px;font-size:12px}.pst-e input{width:100%;font-size:12px;padding:3px 4px;min-height:0}
+.pst-d{font-size:11.5px;color:var(--muted);padding:2px 8px 0}.pst-a{display:flex;gap:4px;padding:6px 8px 8px}.pst-a .btn{flex:1;padding:4px 2px;font-size:11.5px;min-height:0;white-space:nowrap}.pst-a .btn:last-child{flex:0 0 34px}
 .aifg{display:inline-flex;align-items:stretch}.aifg .aif{border-radius:999px 0 0 999px}
 .aifg .aisel{border:1px solid var(--line);border-left:1px dashed var(--line);border-radius:0 999px 999px 0;background-color:var(--elev);font-size:12px;font-weight:600;padding:0 24px 0 10px}
 .aifg.on .aisel{border-color:rgba(121,192,138,.45);border-left-color:rgba(121,192,138,.25)}
@@ -650,7 +653,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P191-AISCOPE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P192-AIPOSTER'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -904,13 +907,16 @@ function aiHeroHtml(d){ var on=!!d.on;
       '<div class="aih-st"><b>'+(d.today||0)+'</b><span>💬 ลูกค้าทักวันนี้</span></div>'+
       '<label class="aih-st ed" title="แตะเพื่อเปลี่ยน · ใช้กับการหยุด AI ครั้งถัดไป">'+hourSel('pause',d.hours||4,d.hour_opts,'หยุด AI ครั้งละกี่ชั่วโมง')+'<span>⏸ หยุด AI ครั้งละ · แตะเปลี่ยน</span></label></div></div>'; }
 /* ตัวเลือกชั่วโมง (ตัวเลือกมาจากเซิร์ฟเวอร์ AI_HOUR_OPTS_ · เปลี่ยนแล้วบันทึกทันที) */
-function hourSel(k,v,opts,aria,off){ opts=(opts&&opts.length)?opts.slice():[v]; if(opts.indexOf(v)<0) opts.push(v);
-  return '<select class="aisel" aria-label="'+aria+'"'+(off?' disabled':'')+' onchange="aiHours(\''+k+'\',this)">'+opts.sort(function(a,b){ return a-b; }).map(function(h){ return '<option value="'+h+'"'+(h===v?' selected':'')+'>'+h+' ชม.</option>'; }).join('')+'</select>'; }
-function aiHours(k,el){ var h=Number(el.value), prev=k==='pause'?(CHATD&&CHATD.hours):(INS&&INS.flags&&INS.flags.remind_h); el.disabled=true;
+function hourSel(k,v,opts,aria,off,unit){ opts=(opts&&opts.length)?opts.slice():[v]; if(opts.indexOf(v)<0) opts.push(v);
+  return '<select class="aisel" aria-label="'+aria+'"'+(off?' disabled':'')+' onchange="aiHours(\''+k+'\',this)">'+opts.sort(function(a,b){ return a-b; }).map(function(h){ return '<option value="'+h+'"'+(h===v?' selected':'')+'>'+h+' '+(unit||'ชม.')+'</option>'; }).join('')+'</select>'; }
+function aiHours(k,el){ var h=Number(el.value), f=(INS&&INS.flags)||{}, prev=k==='pause'?(CHATD&&CHATD.hours):k==='move'?f.move_max:f.remind_h;
+  /* เตือนขยับปม ≥ 10 คน/วัน: ส่งครบทั้งเดือน = 300 ข้อความขึ้นไป (เท่าโควตาฟรีทั้งเดือน) → ถามยืนยันก่อน */
+  if(k==='move' && h>=10 && !confirm('เตือนขยับปมวันละ '+h+' คน?\n\nถ้าส่งครบทุกวัน = '+(h*30)+' ข้อความ/เดือน\nโควตาข้อความฟรีของ LINE OA ใช้ร่วมกับเตือนคิวและแจ้งเตือนพนักงาน ถ้าเกินโควตา ข้อความจะส่งไม่ออก')){ el.value=prev; return; }
+  el.disabled=true;
   api('aiSetHours',{ key:k, h:h }).then(function(r){ if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); el.value=prev; el.disabled=false; return; }
-    if(k==='pause'){ if(CHATD) CHATD.hours=r.data.pause; } else if(INS&&INS.flags) INS.flags.remind_h=r.data.remind;   // อัปเดตเฉพาะค่าที่เปลี่ยน
+    if(k==='pause'){ if(CHATD) CHATD.hours=r.data.pause; } else if(INS&&INS.flags){ if(k==='move') INS.flags.move_max=r.data.move; else INS.flags.remind_h=r.data.remind; }   // อัปเดตเฉพาะค่าที่เปลี่ยน
     if(CHATD) renderChats(CHATD); else renderIns();
-    toast(k==='pause'?('⏸ หยุด AI ครั้งละ '+h+' ชม. · ใช้กับการหยุดครั้งถัดไป'):('⏰ เตือนลูกค้าก่อนเวลานัด '+h+' ชม.')); })
+    toast(k==='pause'?('⏸ หยุด AI ครั้งละ '+h+' ชม. · ใช้กับการหยุดครั้งถัดไป'):k==='move'?('🔁 เตือนขยับปมวันละไม่เกิน '+h+' คน'):('⏰ เตือนลูกค้าก่อนเวลานัด '+h+' ชม.')); })
   .catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); el.value=prev; el.disabled=false; }); }
 function aiToggle(btn){ var want=!(CHATD&&CHATD.on);
   if(want && !confirm('เปิด AI ตอบแชท LINE?\n\nAI จะเริ่มตอบลูกค้าทุกคนที่ทักเข้ามาทันที')) return;
@@ -945,7 +951,7 @@ var INS=null;
 function aiFlagsHtml(f){ if(!f) return ''; var sw=function(k,on,lab){ return '<button class="aif'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" onclick="aiFlag(\''+k+'\','+(!on)+')"><i></i>'+lab+'</button>'; };
   return sw('vision',f.vision,'🖼 ดูรูปลูกค้า')+
     '<span class="aifg'+(f.remind?' on':'')+'">'+sw('remind',f.remind,'⏰ เตือนคิวก่อนนัด')+hourSel('remind',f.remind_h||24,f.remind_opts,'เตือนคิวก่อนนัดกี่ชั่วโมง',!f.remind)+'</span>'+
-    (f.move_max?'<span class="aifg'+(f.move?' on':'')+'" title="ส่ง 10:00 ให้ลูกค้าที่ครบระยะขยับปม · วันละไม่เกิน '+f.move_max+' คน · นับโควตาข้อความ LINE">'+sw('move',f.move,'🔁 เตือนขยับปม')+'<span class="aicnt">วันนี้ '+(f.move_today||0)+'/'+f.move_max+'</span></span>':'')+aiModelHtml(f); }
+    (f.move_max?'<span class="aifg'+(f.move?' on':'')+'" title="ส่ง 10:00 ให้ลูกค้าที่ครบระยะขยับปม · วันละไม่เกิน '+f.move_max+' คน · นับโควตาข้อความ LINE">'+sw('move',f.move,'🔁 เตือนขยับปม')+hourSel('move',f.move_max,f.move_opts,'เตือนขยับปมวันละกี่คน',!f.move,'คน/วัน')+'<span class="aicnt">วันนี้ '+(f.move_today||0)+'/'+f.move_max+'</span></span>':'')+aiModelHtml(f); }
 /* เลือกรุ่น AI (20 ธ.ค. 2026 · เจ้าของร้าน) — รายการรุ่น/ราคามาจากเซิร์ฟเวอร์ AI_MODELS_ */
 function aiModelHtml(f){ var ms=f.models||[]; if(!ms.length) return '';
   return '<span class="aifg on aimod"><span class="aif on aim">🧠 รุ่น AI</span><select class="aisel" aria-label="รุ่น AI" onchange="aiModelSet(this)">'+
@@ -993,47 +999,65 @@ function gapSave(btn){ var row=btn.closest('.gap'), ans=row.querySelector('texta
 function gapSkip(btn){ gapRes(btn,{ id:btn.closest('.gap').getAttribute('data-id'), skip:true },'ข้ามคำถามนี้แล้ว'); }
 /* ===== 🖼 โปสเตอร์โปรโมชัน (22 ธ.ค. 2026 · เจ้าของร้าน) — ลูกค้าแตะ "โปรโมชัน" ใน LINE → ระบบส่งรูปที่อยู่ในช่วงวัน (สูงสุด 4) ไม่ผ่าน AI
  * ย่อรูปในเครื่องก่อนส่ง (ด้านยาว ≤ 1500px · JPG) → Drive · วันเริ่ม/หมดอายุแก้ได้ · ลบ = ย้ายไปถังขยะ Drive */
-var POSTERS=null, PST_MAX_=4, PST_BUSY=false;
+var POSTERS=null, PJOBS=[], PST_MAX_=4, PST_BUSY=false, PST_F='all', PST_EDIT='', PST_NEW={ types:['promo'], jobs:[], end:'' };
+var PST_TYPES_=[['promo','🎁 โปรโมชัน'],['price','💰 ราคาบริการ']];
 function pstDate(d){ if(!d) return ''; var m=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], p=String(d).split('-'); return Number(p[2])+' '+m[Number(p[1])-1]; }
-function postHtml(){ var ps=POSTERS, on=(ps||[]).filter(function(p){ return p.status==='on'; }).length;
-  var lab={ on:'🟢 กำลังใช้', wait:'⏳ ยังไม่เริ่ม', off:'⚪ หมดอายุ' };
-  var up='<div class="pst-up"><label>เริ่ม <input type="date" id="pstS" value="'+todayStr()+'"></label><label>หมดอายุ <input type="date" id="pstE"></label>'+
-    '<label class="btn sm pst-add">＋ เพิ่มโปสเตอร์<input type="file" accept="image/jpeg,image/png" multiple hidden onchange="postPick(this)"></label><span id="pstMsg" class="chhint"></span></div>';
-  if(ps===null) return '<div class="card"><h2>🖼 โปสเตอร์โปรโมชัน</h2><div class="chhint">กำลังโหลด…</div></div>';
-  return '<div class="card"><h2>🖼 โปสเตอร์โปรโมชัน ('+on+' กำลังใช้)</h2>'+
-    '<div class="chhint">ลูกค้าแตะ "โปรโมชัน" หรือถามว่ามีโปรอะไร → ส่งรูปที่กำลังใช้ให้เลย (สูงสุด '+PST_MAX_+' รูป) · ตั้งวันก่อน แล้วเลือกรูป (เลือกได้หลายรูป) · เว้นวันหมดอายุ = ใช้ไปจนกว่าจะลบ</div>'+up+
-    (ps.length?'<div class="pst-grid">'+ps.map(function(p){ return '<div class="pst" data-id="'+esc(p.id)+'">'+
+/* ฟอร์มเดียวใช้ทั้งตอนเพิ่มและ ✎ แก้: ประเภท (ติ๊กได้ทั้งคู่) · งานที่ใช้ (ไม่ติ๊ก = ทุกงาน · รายการจากเซิร์ฟเวอร์) · วันเริ่ม/หมดอายุ */
+function pstChecks(g,opts,sel){ return opts.map(function(o){ return '<label class="pst-ck"><input type="checkbox" data-g="'+g+'" value="'+esc(o[0])+'"'+(sel.indexOf(o[0])>=0?' checked':'')+'>'+esc(o[1])+'</label>'; }).join(''); }
+function pstForm(v){ return '<div class="pst-row"><span class="pst-l">ประเภท</span>'+pstChecks('t',PST_TYPES_,v.types||[])+'</div>'+
+  '<div class="pst-row"><span class="pst-l">ใช้กับงาน</span>'+pstChecks('j',PJOBS.map(function(j){ return [j.key,j.label]; }),v.jobs||[])+'<span class="pst-h">ไม่ติ๊ก = ทุกงาน</span></div>'+
+  '<div class="pst-row"><label>เริ่ม <input type="date" data-d="s" value="'+esc(v.start||'')+'"></label><label>หมดอายุ <input type="date" data-d="e" value="'+esc(v.end||'')+'"></label><span class="pst-h">ว่าง = ใช้ไปเรื่อย ๆ</span></div>'; }
+function pstRead(box){ var g=function(n){ return [].slice.call(box.querySelectorAll('input[data-g="'+n+'"]:checked')).map(function(x){ return x.value; }); };
+  return { types:g('t'), jobs:g('j'), start:(box.querySelector('[data-d="s"]')||{}).value||'', end:(box.querySelector('[data-d="e"]')||{}).value||'' }; }
+function pstValid(v){ if(!v.types.length){ toast('เลือกประเภทอย่างน้อย 1 อย่าง (โปรโมชัน / ราคาบริการ)',1); return false; }
+  if(v.start && v.end && v.end<v.start){ toast('วันหมดอายุต้องไม่ก่อนวันเริ่ม',1); return false; } return true; }
+function pstTag(p){ var jl=(p.jobs||[]).map(function(k){ return (PJOBS.filter(function(j){ return j.key===k; })[0]||{label:k}).label; });
+  return (p.types.indexOf('promo')>=0?'🎁 ':'')+(p.types.indexOf('price')>=0?'💰 ':'')+'· '+(jl.length?jl.join(' · '):'ทุกงาน'); }
+function postHtml(){ var ps=POSTERS; if(ps===null) return '<div class="card"><h2>🖼 โปสเตอร์</h2><div class="chhint">กำลังโหลด…</div></div>';
+  var lab={ on:'🟢 กำลังใช้', wait:'⏳ ยังไม่เริ่ม', off:'⚪ หมดอายุ' }, on=ps.filter(function(p){ return p.status==='on'; }).length;
+  var cnt=function(t){ return ps.filter(function(p){ return !t || p.types.indexOf(t)>=0; }).length; };
+  var show=ps.filter(function(p){ return PST_F==='all' || p.types.indexOf(PST_F)>=0; }), ed=ps.filter(function(p){ return p.id===PST_EDIT; })[0];
+  return '<div class="card"><h2>🖼 โปสเตอร์ ('+on+' กำลังใช้)</h2>'+
+    '<div class="chhint">ลูกค้าถามโปร → ส่งรูป 🎁 · ถามราคา → ส่งรูป 💰 ทั้งหมด · ถามงานเดียว (เช่น ขนนกราคาเท่าไหร่) → ส่งรูปของงานนั้น แล้วค่อยถามต่อ · ครั้งละไม่เกิน '+PST_MAX_+' รูป · รูปเดิมไม่ส่งซ้ำใน 1 ชม.</div>'+
+    '<div class="pst-up" id="pstNew"><b class="pst-l2">เพิ่มโปสเตอร์ใหม่</b>'+pstForm({ types:PST_NEW.types, jobs:PST_NEW.jobs, start:todayStr(), end:PST_NEW.end })+
+      '<div class="pst-row"><label class="btn sm pst-add">＋ เลือกรูป (หลายรูปได้)<input type="file" accept="image/jpeg,image/png" multiple hidden onchange="postPick(this)"></label><span id="pstMsg" class="pst-h"></span></div></div>'+
+    (ed?'<div class="pst-up pst-ed" id="pstEd"><div class="pst-edh"><img src="'+esc(ed.thumb)+'" alt=""><b>✎ แก้โปสเตอร์</b></div>'+pstForm(ed)+
+      '<div class="pst-row"><button class="btn sm" onclick="postSave()">บันทึก</button><button class="btn sm sec" onclick="postEdit(\'\')">ยกเลิก</button></div></div>':'')+
+    (ps.length?'<div class="pst-fl">'+[['all','ทั้งหมด',cnt('')],['promo','🎁 โปร',cnt('promo')],['price','💰 ราคา',cnt('price')]].map(function(f){ return '<button class="fchip'+(PST_F===f[0]?' on':'')+'" onclick="postFilter(\''+f[0]+'\')">'+f[1]+' '+f[2]+'</button>'; }).join('')+'</div>'+
+      '<div class="pst-grid">'+show.map(function(p){ return '<div class="pst'+(p.id===PST_EDIT?' sel':'')+'" data-id="'+esc(p.id)+'">'+
       '<a href="'+esc(p.url)+'" target="_blank" rel="noopener"><img src="'+esc(p.thumb)+'" alt="" title="'+esc(p.name)+'" loading="lazy"></a>'+
       '<span class="pst-b '+esc(p.status)+'">'+(lab[p.status]||'')+'</span>'+
+      '<div class="pst-t">'+esc(pstTag(p))+'</div>'+
       '<div class="pst-d">'+(p.start||p.end?(pstDate(p.start)||'ตอนนี้')+' – '+(pstDate(p.end)||'ไม่กำหนด'):'ใช้ตลอด')+'</div>'+
-      '<div class="pst-a"><button class="btn sm sec" onclick="postEdit(this)" title="แก้วันเริ่ม/หมดอายุ">✎ วัน</button><button class="btn sm sec" onclick="postTest(this)" title="ส่งรูปนี้ไปที่ LINE ของผู้รับแจ้งเตือน">📤 ทดสอบ</button><button class="btn sm sec" onclick="postDel(this)" title="ลบ (ย้ายไปถังขยะ Drive)">🗑</button></div>'+
-      '<div class="pst-e hide"><label>เริ่ม <input type="date" value="'+esc(p.start)+'"></label><label>หมดอายุ <input type="date" value="'+esc(p.end)+'"></label><button class="btn sm" onclick="postDates(this)">บันทึก</button></div></div>'; }).join('')+'</div>'
-     :'<div class="chhint" style="padding:6px 0 2px">ยังไม่มีโปสเตอร์ — ลูกค้าแตะโปรโมชันจะได้คำตอบจาก AI แทน</div>')+'</div>'; }
+      '<div class="pst-a"><button class="btn sm sec" onclick="postEdit(this.closest(\'.pst\').getAttribute(\'data-id\'))" title="แก้ประเภท · งาน · วัน">✎ แก้</button><button class="btn sm sec" onclick="postTest(this)" title="ส่งรูปนี้ไปที่ LINE ของผู้รับแจ้งเตือน">📤 ทดสอบ</button><button class="btn sm sec" onclick="postDel(this)" title="ลบ (ย้ายไปถังขยะ Drive)">🗑</button></div></div>'; }).join('')+'</div>'
+     :'<div class="chhint" style="padding:6px 0 2px">ยังไม่มีโปสเตอร์ — ลูกค้าถามโปร/ราคาจะได้คำตอบเป็นข้อความแทน</div>')+'</div>'; }
 function todayStr(){ var d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10); }
 function postRender(){ var b=document.getElementById('aiPost'); if(b) b.innerHTML=postHtml(); }
-function loadPosters(){ return api('aiPosters',{}).then(function(r){ if(r&&r.ok){ POSTERS=r.data.posters||[]; postRender(); } else { POSTERS=[]; postRender(); } }).catch(function(){}); }
+function postSet(d){ POSTERS=d.posters||[]; if(d.jobs) PJOBS=d.jobs; if(PST_EDIT && !POSTERS.some(function(p){ return p.id===PST_EDIT; })) PST_EDIT=''; }
+function loadPosters(){ return api('aiPosters',{}).then(function(r){ if(r&&r.ok) postSet(r.data); else POSTERS=[]; postRender(); }).catch(function(){}); }
+function postFilter(f){ PST_F=f; postRender(); }
+function postEdit(id){ PST_EDIT=id||''; postRender(); var e=document.getElementById('pstEd'); if(e) e.scrollIntoView({block:'nearest'}); }
+function postSave(){ var box=document.getElementById('pstEd'), v=pstRead(box); if(!pstValid(v)) return; v.id=PST_EDIT; var b=box.querySelector('.btn'); b.disabled=true;
+  api('aiPosterEdit',v).then(function(r){ b.disabled=false; if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
+    PST_EDIT=''; postSet(r.data); postRender(); toast('บันทึกแล้ว'); }).catch(function(){ b.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function postResize(file){ return new Promise(function(ok,no){ var fr=new FileReader(); fr.onerror=function(){ no(new Error('อ่านไฟล์ไม่ได้')); };
   fr.onload=function(){ var im=new Image(); im.onerror=function(){ no(new Error('เปิดรูปไม่ได้ (ใช้ JPG/PNG)')); };
     im.onload=function(){ var k=Math.min(1,1500/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*k)); c.height=Math.max(1,Math.round(im.height*k));
       var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',0.86)); };
     im.src=fr.result; }; fr.readAsDataURL(file); }); }
 function postPick(inp){ var files=[].slice.call(inp.files||[]); inp.value=''; if(!files.length || PST_BUSY) return;
-  var st=(document.getElementById('pstS')||{}).value||'', en=(document.getElementById('pstE')||{}).value||'', msg=document.getElementById('pstMsg');
-  if(st && en && en<st){ toast('วันหมดอายุต้องไม่ก่อนวันเริ่ม',1); return; }
+  var v=pstRead(document.getElementById('pstNew')), msg=document.getElementById('pstMsg'); if(!pstValid(v)) return;
+  PST_NEW={ types:v.types, jobs:v.jobs, end:v.end };   // ครั้งหน้าเปิดฟอร์มด้วยค่าที่ใช้ล่าสุด
   PST_BUSY=true; var i=0, ok=0;
   var next=function(){ if(i>=files.length){ PST_BUSY=false; postRender(); toast(ok?('🖼 เพิ่มโปสเตอร์แล้ว '+ok+' รูป'):'เพิ่มโปสเตอร์ไม่สำเร็จ', !ok); return; }
     var f=files[i++]; if(msg) msg.textContent='กำลังอัปโหลด '+i+'/'+files.length+'…';
-    postResize(f).then(function(du){ return api('aiPosterUpload',{ dataUrl:du, name:f.name, start:st, end:en }); })
-      .then(function(r){ if(r&&r.ok){ ok++; POSTERS=r.data.posters; } else toast((r&&r.error)||'อัปโหลดไม่สำเร็จ',1); next(); })
+    postResize(f).then(function(du){ return api('aiPosterUpload',{ dataUrl:du, name:f.name, start:v.start, end:v.end, types:v.types, jobs:v.jobs }); })
+      .then(function(r){ if(r&&r.ok){ ok++; postSet(r.data); } else toast((r&&r.error)||'อัปโหลดไม่สำเร็จ',1); next(); })
       .catch(function(e){ toast((e&&e.message)||'อัปโหลดไม่สำเร็จ',1); next(); }); };
   next(); }
-function postEdit(btn){ btn.closest('.pst').querySelector('.pst-e').classList.toggle('hide'); }
-function postDates(btn){ var c=btn.closest('.pst'), d=c.querySelectorAll('.pst-e input'); if(d[0].value && d[1].value && d[1].value<d[0].value){ toast('วันหมดอายุต้องไม่ก่อนวันเริ่ม',1); return; }
-  btn.disabled=true; api('aiPosterDates',{ id:c.getAttribute('data-id'), start:d[0].value, end:d[1].value }).then(function(r){ btn.disabled=false; if(!r||!r.ok){ toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
-    POSTERS=r.data.posters; postRender(); toast('บันทึกวันแล้ว'); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function postDel(btn){ if(!confirm('ลบโปสเตอร์นี้?\n\nไฟล์จะถูกย้ายไปถังขยะ Google Drive (Drive ลบถาวรเองใน 30 วัน)')) return; var c=btn.closest('.pst'); btn.disabled=true;
   api('aiPosterTrash',{ id:c.getAttribute('data-id') }).then(function(r){ if(!r||!r.ok){ btn.disabled=false; toast((r&&r.error)||'ลบไม่สำเร็จ',1); return; }
-    POSTERS=r.data.posters; postRender(); toast('🗑 ลบโปสเตอร์แล้ว'); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
+    postSet(r.data); postRender(); toast('🗑 ลบโปสเตอร์แล้ว'); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function postTest(btn){ var c=btn.closest('.pst'); btn.disabled=true;
   api('aiPosterTest',{ id:c.getAttribute('data-id') }).then(function(r){ btn.disabled=false; if(!r||!r.ok){ toast((r&&r.error)||'ส่งไม่สำเร็จ',1); return; }
     toast('📤 ส่งไป LINE ผู้รับแจ้งเตือน '+r.data.sent+'/'+r.data.total+' คน · เปิดดูในมือถือว่ารูปขึ้นชัดไหม'); }).catch(function(){ btn.disabled=false; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
