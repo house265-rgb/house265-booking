@@ -183,6 +183,8 @@ textarea.in{min-height:70px;resize:vertical;font-size:12px;font-family:'IBM Plex
 .pst-ed{border-style:solid;border-color:rgba(212,175,55,.45)}.pst-edh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.pst-edh img{width:40px;height:40px;object-fit:cover;border-radius:6px}
 .pst-row{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin:4px 0}.pst-l{min-width:62px;color:var(--fg);font-weight:600}.pst-l2{display:block;color:var(--fg);margin-bottom:2px}.pst-h{font-size:11.5px;color:var(--faint)}
 .pst-ck{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}.pst-ck input{margin:0;width:15px;height:15px;min-height:0}
+.ptx{margin:2px 0 6px}.ptx-sel{border:1px solid var(--line);border-radius:999px;padding:4px 10px;max-width:100%}.ptx-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:0 0 8px}
+.ptx-pv pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:12.5px;line-height:1.5;margin:4px 0 0;padding:8px 10px;border-radius:10px;background:var(--elev);border:1px solid var(--line);color:var(--fg)}
 .pst-fl{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.pst.sel{border-color:rgba(212,175,55,.7)}.pst-t{font-size:11.5px;color:var(--fg);padding:6px 8px 0;line-height:1.35}
 .pst-add{cursor:pointer}.pst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .pst{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--elev);display:flex;flex-direction:column}
@@ -653,7 +655,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P193-AIPROMOPRICE'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P194-AIPROMOTEXT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='', SCHED=null, SETTINGS=null, TAB='dash', FULL=false, ROLE='', MYTECH='';
 var THD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 /* ===== สถานะ "กำลังทำงาน" — ใช้ร่วมกันทุกหน้า (admin / pos / receive / Booking) =====
@@ -999,7 +1001,7 @@ function gapSave(btn){ var row=btn.closest('.gap'), ans=row.querySelector('texta
 function gapSkip(btn){ gapRes(btn,{ id:btn.closest('.gap').getAttribute('data-id'), skip:true },'ข้ามคำถามนี้แล้ว'); }
 /* ===== 🖼 โปสเตอร์โปรโมชัน (22 ธ.ค. 2026 · เจ้าของร้าน) — ลูกค้าแตะ "โปรโมชัน" ใน LINE → ระบบส่งรูปที่อยู่ในช่วงวัน (สูงสุด 4) ไม่ผ่าน AI
  * ย่อรูปในเครื่องก่อนส่ง (ด้านยาว ≤ 1500px · JPG) → Drive · วันเริ่ม/หมดอายุแก้ได้ · ลบ = ย้ายไปถังขยะ Drive */
-var POSTERS=null, PJOBS=[], PST_MAX_=4, PST_BUSY=false, PST_F='all', PST_EDIT='', PST_NEW={ types:['promo'], jobs:[], end:'' };
+var POSTERS=null, PJOBS=[], PTXT={ mode:'auto', opts:{}, short:'', detail:'' }, PTXT_OPEN=false, PST_MAX_=4, PST_BUSY=false, PST_F='all', PST_EDIT='', PST_NEW={ types:['promo'], jobs:[], end:'' };
 var PST_TYPES_=[['promo','🎁 โปรโมชัน'],['price','💰 ราคาบริการ']];
 function pstDate(d){ if(!d) return ''; var m=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], p=String(d).split('-'); return Number(p[2])+' '+m[Number(p[1])-1]; }
 /* ฟอร์มเดียวใช้ทั้งตอนเพิ่มและ ✎ แก้: ประเภท (ติ๊กได้ทั้งคู่) · งานที่ใช้ (ไม่ติ๊ก = ทุกงาน · รายการจากเซิร์ฟเวอร์) · วันเริ่ม/หมดอายุ */
@@ -1019,6 +1021,7 @@ function postHtml(){ var ps=POSTERS; if(ps===null) return '<div class="card"><h2
   var show=ps.filter(function(p){ return PST_F==='all' || p.types.indexOf(PST_F)>=0; }), ed=ps.filter(function(p){ return p.id===PST_EDIT; })[0];
   return '<div class="card"><h2>🖼 โปสเตอร์ ('+on+' กำลังใช้)</h2>'+
     '<div class="chhint">ลูกค้าถามโปร → ส่งรูป 🎁 · ถามราคา → ส่งรูป 💰 ทั้งหมด · ถามงานเดียว (เช่น ขนนกราคาเท่าไหร่) → ส่งรูปของงานนั้น แล้วค่อยถามต่อ · ครั้งละไม่เกิน '+PST_MAX_+' รูป · รูปเดิมไม่ส่งซ้ำใน 1 ชม.</div>'+
+    postTxtHtml()+
     '<div class="pst-up" id="pstNew"><b class="pst-l2">เพิ่มโปสเตอร์ใหม่</b>'+pstForm({ types:PST_NEW.types, jobs:PST_NEW.jobs, start:todayStr(), end:PST_NEW.end })+
       '<div class="pst-row"><label class="btn sm pst-add">＋ เลือกรูป (หลายรูปได้)<input type="file" accept="image/jpeg,image/png" multiple hidden onchange="postPick(this)"></label><span id="pstMsg" class="pst-h"></span></div></div>'+
     (ed?'<div class="pst-up pst-ed" id="pstEd"><div class="pst-edh"><img src="'+esc(ed.thumb)+'" alt=""><b>✎ แก้โปสเตอร์</b></div>'+pstForm(ed)+
@@ -1031,9 +1034,18 @@ function postHtml(){ var ps=POSTERS; if(ps===null) return '<div class="card"><h2
       '<div class="pst-d">'+(p.start||p.end?(pstDate(p.start)||'ตอนนี้')+' – '+(pstDate(p.end)||'ไม่กำหนด'):'ใช้ตลอด')+'</div>'+
       '<div class="pst-a"><button class="btn sm sec" onclick="postEdit(this.closest(\'.pst\').getAttribute(\'data-id\'))" title="แก้ประเภท · งาน · วัน">✎ แก้</button><button class="btn sm sec" onclick="postTest(this)" title="ส่งรูปนี้ไปที่ LINE ของผู้รับแจ้งเตือน">📤 ทดสอบ</button><button class="btn sm sec" onclick="postDel(this)" title="ลบ (ย้ายไปถังขยะ Drive)">🗑</button></div></div>'; }).join('')+'</div>'
      :'<div class="chhint" style="padding:6px 0 2px">ยังไม่มีโปสเตอร์ — ลูกค้าถามโปร/ราคาจะได้คำตอบเป็นข้อความแทน</div>')+'</div>'; }
+/* ข้อความบอกโปร (ส่งพร้อมรูป/แทนรูป): เลือกโหมด + ดูตัวอย่างจริงที่ลูกค้าจะเห็น (เซิร์ฟเวอร์สร้างจากชีต Promotions) */
+function postTxtHtml(){ var o=PTXT.opts||{}, ks=Object.keys(o); if(!ks.length) return '';
+  var pv=function(t,lab){ return '<div class="ptx-pv"><div class="pst-h">'+lab+'</div><pre>'+esc(t||'(ยังไม่มีโปรที่เปิดอยู่)')+'</pre></div>'; };
+  return '<div class="pst-row ptx"><span class="pst-l">ข้อความโปร</span><select class="aisel ptx-sel" aria-label="ข้อความบอกโปร" onchange="postTxtSet(this)">'+ks.map(function(k){ return '<option value="'+k+'"'+(PTXT.mode===k?' selected':'')+'>'+esc(o[k])+'</option>'; }).join('')+'</select>'+
+    '<button class="btn sm sec" onclick="PTXT_OPEN=!PTXT_OPEN;postRender()">'+(PTXT_OPEN?'ซ่อนตัวอย่าง':'ดูตัวอย่าง')+'</button></div>'+
+    (PTXT_OPEN?'<div class="ptx-box">'+pv(PTXT.short?PTXT.short+'\nรายละเอียดตามรูปเลยน้า':'','แบบสั้น (ส่งคู่โปสเตอร์)')+pv(PTXT.detail,'แบบละเอียด (ไม่มีโปสเตอร์)')+'</div>':''); }
+function postTxtSet(el){ var v=el.value, prev=PTXT.mode; el.disabled=true;
+  api('aiSetPromoText',{ mode:v }).then(function(r){ el.disabled=false; if(!r||!r.ok){ el.value=prev; toast((r&&r.error)||'บันทึกไม่สำเร็จ',1); return; }
+    postSet(r.data); postRender(); toast('ข้อความโปร: '+(PTXT.opts[v]||v)); }).catch(function(){ el.disabled=false; el.value=prev; toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function todayStr(){ var d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10); }
 function postRender(){ var b=document.getElementById('aiPost'); if(b) b.innerHTML=postHtml(); }
-function postSet(d){ POSTERS=d.posters||[]; if(d.jobs) PJOBS=d.jobs; if(PST_EDIT && !POSTERS.some(function(p){ return p.id===PST_EDIT; })) PST_EDIT=''; }
+function postSet(d){ POSTERS=d.posters||[]; if(d.jobs) PJOBS=d.jobs; if(d.promo_opts) PTXT={ mode:d.promo_text||'auto', opts:d.promo_opts, short:d.promo_short||'', detail:d.promo_detail||'' }; if(PST_EDIT && !POSTERS.some(function(p){ return p.id===PST_EDIT; })) PST_EDIT=''; }
 function loadPosters(){ return api('aiPosters',{}).then(function(r){ if(r&&r.ok) postSet(r.data); else POSTERS=[]; postRender(); }).catch(function(){}); }
 function postFilter(f){ PST_F=f; postRender(); }
 function postEdit(id){ PST_EDIT=id||''; postRender(); var e=document.getElementById('pstEd'); if(e) e.scrollIntoView({block:'nearest'}); }
