@@ -36,6 +36,7 @@
 #saGo{margin-top:12px}
 /* ธงตรวจสลิป: ต้องเด่นเท่าที่ admin — ใช้ .mini.slipflag ให้ชนะ .mini (สีจาง) ที่ประกาศทีหลัง */
 .mini.slipflag{margin-top:4px;color:var(--warn);font-weight:600;font-size:12.5px}
+.mini.slipok{margin-top:4px;color:var(--ok);font-weight:500;font-size:12.5px}
 #scanAlert.lot #saClose{background:transparent;border:1.5px solid var(--line);color:var(--fg);font-weight:500}
 #scanAlert.lot #saGo button{background:var(--gold);color:#1a1510}
 
@@ -307,7 +308,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
     </div>
     <div class="cart" style="margin:0 0 12px">
       <div class="row2"><div><label class="lbl">วันที่</label><input id="qDate" class="in" type="date" onchange="loadQueue()"></div>
-        <div><label class="lbl">สถานะ</label><select id="qStatus" class="in" onchange="loadQueue()"><option value="">รอทำ (ค้างอยู่)</option><option value="รอ">รอยืนยัน</option><option value="ยืนยัน">ยืนยันแล้ว</option><option value="เช็คเอาต์">เช็คเอาต์แล้ว</option><option value="ยกเลิก">ยกเลิก</option><option value="ไม่มาตามนัด">ไม่มาตามนัด</option><option value="all">ทั้งหมด</option></select></div></div>
+        <div><label class="lbl">สถานะ</label><select id="qStatus" class="in" onchange="loadQueue()"><option value="">รอ</option><option value="เช็คเอาต์">เช็คเอาต์</option><option value="ยกเลิก">ยกเลิก</option><option value="ผิดนัด">ผิดนัด</option><option value="all">ทั้งหมด</option></select></div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
         <button class="chipbtn" onclick="qPreset(0)">วันนี้</button>
         <button class="chipbtn" onclick="qPreset(1)">พรุ่งนี้</button>
@@ -379,7 +380,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P200-NOSHOWSTATUS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P202-BKSTATUS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -1342,9 +1343,25 @@ function colorNm(id){ if(!id)return ''; var c=(DATA.colors||[]).filter(function(
 function initQueueDate(){ var d=document.getElementById('qDate'); if(d&&!d.value)d.value=todayStr(); }
 function qPreset(n){ var d=document.getElementById('qDate'); if(n==='all'){ d.value=''; } else { var x=new Date(); x.setDate(x.getDate()+n); d.value=ymd_(x); } loadQueue(); }
 /* สถานะที่จบแล้ว (นิยามเดียวกับ BK_DEAD_ ใน Core) — 24 ธ.ค. 2026: คิวผิดนัดเคยขึ้นป้าย "⏳ รอ" และค้างในรายการรอทำ */
-var Q_DEAD_=['ยกเลิก','cancelled','เช็คเอาต์','ไม่มา','ไม่มาตามนัด'];
+var Q_DEAD_=['ยกเลิก','เช็คเอาต์','ผิดนัด'];   /* เซิร์ฟเวอร์ส่งคำมาตรฐาน (bkStatus_) มาแล้ว · P202 */
+/* (P202) ธงตรวจสลิป · ✓ ตรวจแล้ว — ผู้จัดการ/เจ้าของกดในหน้าต่างจัดการคิว (เซิร์ฟเวอร์ส่ง slip_flag / slip_ok แยกมาแล้ว) */
+function slipLine(b){ if(!b.slip_flag) return '';
+  return b.slip_ok ? '<div class="mini slipok">'+esc(b.slip_ok)+'</div>' : '<div class="mini slipflag">⚠ ตรวจสลิป: '+esc(b.slip_flag)+'</div>'; }
+function slipChkHtml(bk){ var full=DATA&&DATA.user&&(DATA.user.role==='owner'||DATA.user.role==='manager');
+  if(bk.slip_ok) return '<div class="mini slipok" style="margin:6px 0 0">'+esc(bk.slip_ok)+' <span class="mini" style="opacity:.75">(ธงเดิม: '+esc(bk.slip_flag)+')</span>'+
+    (full?' <button class="lo" style="font-size:11.5px;padding:2px 8px" onclick="slipChk(true)">↩ ยกเลิก</button>':'')+'</div>';
+  return '<div class="mini slipflag" style="margin:6px 0 0">⚠ ตรวจสลิป: '+esc(bk.slip_flag)+' — เปิดสลิปเทียบยอด/วันที่/บัญชีร้านก่อนรับมัดจำ</div>'+
+    (full?'<button class="btn sec sm" id="btnSlipChk" style="margin-top:6px;color:var(--ok)" onclick="slipChk(false)">✓ ตรวจสลิปแล้ว</button>':''); }
+function slipChk(undo){ if(!QBK) return; var bk=QBK, b=document.getElementById('btnSlipChk'); if(b) b.disabled=true;
+  api('slipChecked',{booking_id:bk.booking_id, undo:!!undo}).then(function(r){
+    if(!r||!r.ok){ toast((r&&r.message)||'บันทึกไม่สำเร็จ'); if(b) b.disabled=false; return; }
+    bk.slip_flag=r.data.slip_flag; bk.slip_ok=r.data.slip_ok;
+    var w=document.getElementById('qSlipChk'); if(w) w.innerHTML=slipChkHtml(bk);
+    toast(undo?'ยกเลิกสถานะตรวจสลิปแล้ว':'บันทึกว่าตรวจสลิปแล้ว'); if(typeof loadQueue==='function') loadQueue();
+  }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ'); if(b) b.disabled=false; }); }
 function qStatusBadge(s){ if(s==='เช็คเอาต์')return '<span class="badge ok">✓ เช็คเอาต์</span>'; if(s==='ยกเลิก')return '<span class="badge bad">ยกเลิก</span>';
-  if(s==='ไม่มาตามนัด'||s==='ไม่มา')return '<span class="badge bad">🚫 ไม่มาตามนัด</span>'; if(s==='ยืนยัน')return '<span class="badge ok">✓ ยืนยัน</span>'; return '<span class="badge warn">⏳ รอ</span>'; }
+  if(s==='ผิดนัด')return '<span class="badge bad">🚫 ผิดนัด</span>';
+  return '<span class="badge warn">⏳ รอ</span>'; }   /* คิวที่ยังไม่จบ = "รอ" อย่างเดียว (ค่า "ยืนยัน" ในแถวเก่าก็แสดงเป็นรอ · 24 ธ.ค. 2026 เลิกใช้สถานะยืนยัน) */
 function loadQueue(){ var box=document.getElementById('queueBox'); if(!box)return;
   var date=(document.getElementById('qDate')||{}).value||'', stSel=(document.getElementById('qStatus')||{}).value;
   box.innerHTML='<div class="empty">กำลังโหลด…</div>';
@@ -1396,7 +1413,7 @@ function qRow(b){ return '<div class="sliprow" style="cursor:pointer;align-items
   '<div class="mini" style="margin-top:2px">📞 '+esc(b.phone||'-')+(b.line_id?(' · '+lineTag(b.line_id)):'')+'</div>'+
   (Number(b.dup_same_day)>1?('<div class="mini" style="margin-top:3px;color:var(--crit)">⚠ เบอร์นี้มี '+Number(b.dup_same_day)+' คิวในวันเดียวกัน — โทรเช็กก่อน แล้วยกเลิกใบที่เกิน</div>'):'')+
   /* ธงตรวจสลิป (11 ธ.ค. 2026) — สลิปซ้ำกับคิวอื่น / ไม่พบ QR / ลูกค้าแนบใหม่หลายครั้ง · ระบบไม่บล็อก ให้พนักงานเปิดสลิปตรวจเอง */
-  (b.slip_flag?('<div class="mini slipflag">⚠ ตรวจสลิป: '+esc(b.slip_flag)+'</div>'):'')+
+  slipLine(b)+
   lotTags(b)+
   (b.customer_note?('<div class="mini" style="margin-top:3px;color:var(--gold-soft)">📝 '+esc(b.customer_note)+'</div>'):'')+
   '<div style="margin-top:5px">'+qStatusBadge(b.status)+(b.deposit>0?(' <span class="mini">มัดจำ '+fmt(b.deposit)+'฿</span>'):'')+'</div></div>'+
@@ -1409,7 +1426,7 @@ function openQueueBooking(id){ QCANCEL=false; RS=null; RSSLIP=null; var body=doc
     h+='<div style="margin:8px 0 2px"><b style="font-weight:500">'+esc(bk.name)+'</b>'+(bk.phone?(' · 📞 '+esc(bk.phone)):'')+
        (bk.line_id?(' · '+lineTag(bk.line_id)):'')+'</div>';
     /* สลิปมัดจำ — เปิดดูได้เลย ไม่ต้องไปตามหาในชีต/ไดรฟ์ */
-    if(bk.slip_flag) h+='<div class="mini slipflag" style="margin:6px 0 0">⚠ ตรวจสลิป: '+esc(bk.slip_flag)+' — เปิดสลิปเทียบยอด/วันที่/บัญชีร้านก่อนรับมัดจำ</div>';
+    if(bk.slip_flag) h+='<div id="qSlipChk">'+slipChkHtml(bk)+'</div>';
     if(bk.slip_id) h+='<div style="margin:6px 0 2px"><button class="btn sec sm" onclick="viewSlip(\''+esc(bk.slip_id)+'\',\'มัดจำ '+esc(bk.booking_id)+'\')">🧾 ดูสลิปมัดจำ</button></div>';
     else h+='<div class="mini" style="margin:6px 0 2px;color:var(--faint)">ไม่มีสลิปมัดจำแนบมากับคิวนี้</div>';
     h+='<div class="hr2"></div><div class="idrow">'+
@@ -1420,7 +1437,7 @@ function openQueueBooking(id){ QCANCEL=false; RS=null; RSSLIP=null; var body=doc
     if(bk.customer_note) h+='<div class="insrow" style="margin-top:10px;border-color:var(--gold-dim);background:var(--gold-ghost)"><b>📝 หมายเหตุจากลูกค้า</b><br>'+esc(bk.customer_note).replace(/\n/g,'<br>')+'</div>';
     h+='<div class="tot"><span>ยอดประเมิน</span><b>'+fmt(bk.suggest_total)+' ฿</b></div>';
     /* ผิดนัดแล้ว: มัดจำถูกยึด ไม่มียอดเก็บหน้าร้าน (เดิมขึ้น "มัดจำ 0 · คงเหลือ 5,400" ชวนเข้าใจผิด · 24 ธ.ค. 2026) */
-    if(bk.status==='ไม่มาตามนัด'||bk.status==='ไม่มา') h+='<div class="tot"><span>มัดจำที่ยึด (ผิดนัด)</span><b style="color:var(--crit)">'+fmt(bk.deposit_forfeited||0)+' ฿</b></div>';
+    if(bk.status==='ผิดนัด') h+='<div class="tot"><span>มัดจำที่ยึด (ผิดนัด)</span><b style="color:var(--crit)">'+fmt(bk.deposit_forfeited||0)+' ฿</b></div>';
     else { h+='<div class="tot"><span>มัดจำที่ชำระแล้ว</span><b style="color:var(--ok)">'+fmt(bk.deposit)+' ฿</b></div>';
       h+='<div class="tot grand"><span>คงเหลือเก็บหน้าร้าน</span><b>'+fmt(Math.max(0,Number(bk.suggest_total)-Number(bk.deposit)))+'</b></div>'; }
     h+='<div id="qAct" style="margin-top:14px"></div>';
@@ -1430,7 +1447,7 @@ function renderQueueActions(){ var w=document.getElementById('qAct'); if(!w||!QB
   if(QCANCEL){ w.innerHTML='<div class="warn">ยืนยันยกเลิกคิวนี้? ระบบจะคืนสต็อกที่กันไว้ให้อัตโนมัติ</div><div class="row2" style="margin-top:8px"><button class="btn sec" onclick="QCANCEL=false;renderQueueActions()">ไม่ยกเลิก</button><button class="btn" style="background:var(--crit);color:#fff" onclick="doCancelBooking()">ยืนยันยกเลิก</button></div>'; return; }
   if(bk.status==='เช็คเอาต์'){ w.innerHTML='<div class="mini" style="text-align:center">คิวนี้เช็คเอาต์ไปแล้ว</div><button class="btn sec" style="margin-top:10px;color:var(--gold-soft)" onclick="closeLine()">ปิด</button>'; return; }
   if(bk.status==='ยกเลิก'){ w.innerHTML='<div class="mini" style="text-align:center">คิวนี้ถูกยกเลิก</div><button class="btn sec" style="margin-top:10px;color:var(--gold-soft)" onclick="closeLine()">ปิด</button>'; return; }
-  if(bk.status==='ไม่มาตามนัด'){ w.innerHTML='<div class="mini" style="text-align:center">คิวนี้บันทึกว่า<b style="color:var(--crit)">ลูกค้าผิดนัด</b>แล้ว<br>ถ้ากดผิด ให้ผู้จัดการยกเลิกให้ที่หน้า Admin</div>'+
+  if(bk.status==='ผิดนัด'){ w.innerHTML='<div class="mini" style="text-align:center">คิวนี้บันทึกว่า<b style="color:var(--crit)">ลูกค้าผิดนัด</b>แล้ว<br>ถ้ากดผิด ให้ผู้จัดการยกเลิกให้ที่หน้า Admin</div>'+
     '<button class="btn sec" style="margin-top:10px;color:var(--gold-soft)" onclick="closeLine()">ปิด</button>'; return; }
   if(QNOSHOW){ renderNoShow(); return; }
   if(RS){ renderResched(); return; }
@@ -1724,7 +1741,7 @@ function renderNoShow(){
   var T=QNOSHOW.techs, many=T.length>1, md=QNOSHOW.mode;
   var amts=nsShares(q.comm, md, T.map(function(x){ return x.pct; }));
   var tname=function(id){ var t=techs.filter(function(x){ return String(x.tech_id)===String(id); })[0]; return t?t.name:'ช่างคนที่ '; };
-  var h='<div class="warn" style="margin-bottom:10px">บันทึกว่า<b>ลูกค้าไม่มาตามนัด</b> — ร้านยึดมัดจำ ช่างได้ค่าคอมตามเกณฑ์</div>';
+  var h='<div class="warn" style="margin-bottom:10px">บันทึกว่า<b>ลูกค้าผิดนัด</b> — ร้านยึดมัดจำ ช่างได้ค่าคอมตามเกณฑ์</div>';
   h+='<label class="lbl">ช่างที่ได้ค่าคอม</label>';
   if(!techs.length) h+='<div class="warn" style="margin:0">ยังไม่มีรายชื่อช่างในระบบ — ให้ผู้จัดการเพิ่มช่างก่อน</div>';
   else {
