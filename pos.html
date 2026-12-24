@@ -379,7 +379,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P198-AIHANDOFFTEXT'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P199-NOSHOWMULTI'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -1681,52 +1681,81 @@ function doResched(){ if(!RS||!RS.start) return;
 
 /* ---- ลูกค้าผิดนัด ----
  * ค่าคอมคิดที่เซิร์ฟเวอร์เสมอ หน้าเว็บแค่แสดง (กฎเดียวกับราคาจอง) */
-var QNOSHOW=null;
+var QNOSHOW=null, NS_MAX_=3;
+/* ผิดนัดหลายช่าง (24 ธ.ค. 2026): ช่าง 1–3 คน · วิธีแบ่ง คนละครึ่ง / คนละเต็ม 100% / กำหนด %
+ * ตัวเลขจริงคิดที่เซิร์ฟเวอร์ (noShowShares_) · nsShares แสดงตัวอย่างด้วยสูตรเดียวกัน (เทสต์เทียบทุกกรณี) */
+function nsShares(base, mode, pcts){ base=Math.round(Number(base)||0); var n=pcts.length;
+  if(n<=1) return [base];
+  if(mode==='half'){ var each=Math.floor(base/n), rem=base-each*n; return pcts.map(function(_,i){ return each+(i<rem?1:0); }); }
+  if(mode==='full') return pcts.map(function(){ return base; });
+  return pcts.map(function(x){ return Math.round(base*(Math.round((Number(x)||0)*100)/100)/100); }); }
 function openNoShow(){ if(!QBK)return;
-  QNOSHOW={loading:true,quote:null,tech:String(QBK.tech_id||'')};
+  QNOSHOW={loading:true,quote:null,techs:[{id:String(QBK.tech_id||''),pct:50}],mode:'half'};
   renderQueueActions();
   api('noShowQuote',{booking_id:QBK.booking_id}).then(function(r){
     if(!r||!r.ok){ QNOSHOW=null; toast((r&&r.message)||'ดึงข้อมูลไม่สำเร็จ',1); renderQueueActions(); return; }
-    QNOSHOW.loading=false; QNOSHOW.quote=r.data;
-    if(!QNOSHOW.tech) QNOSHOW.tech=String(r.data.tech_id||'');
+    QNOSHOW.loading=false; QNOSHOW.quote=r.data; NS_MAX_=r.data.max_techs||3;
+    if(!QNOSHOW.techs[0].id) QNOSHOW.techs[0].id=String(r.data.tech_id||'');
     renderQueueActions();
   }).catch(function(){ QNOSHOW=null; toast('เชื่อมต่อไม่สำเร็จ',1); renderQueueActions(); }); }
 function closeNoShow(){ QNOSHOW=null; renderQueueActions(); }
-function nsTech(v){ if(QNOSHOW){ QNOSHOW.tech=v; } }
+function nsReason(){ return String((document.getElementById('nsReason')||{}).value||''); }
+function nsRe(){ var r=nsReason(); renderNoShow(); var e=document.getElementById('nsReason'); if(e) e.value=r; }   // วาดใหม่โดยไม่ทิ้งเหตุผลที่พิมพ์ไว้
+function nsTech(i,v){ if(QNOSHOW){ QNOSHOW.techs[i].id=v; if(QNOSHOW.techs.length>1) nsRe(); } }   // หลายช่าง: ชื่อในกล่องค่าคอมเปลี่ยนตาม
+function nsAdd(){ if(QNOSHOW && QNOSHOW.techs.length<NS_MAX_){ QNOSHOW.techs.push({id:'',pct:50}); nsRe(); } }
+function nsDel(i){ if(QNOSHOW && QNOSHOW.techs.length>1){ QNOSHOW.techs.splice(i,1); nsRe(); } }
+function nsMode(m){ if(QNOSHOW){ QNOSHOW.mode=m; nsRe(); } }
+function nsPct(i,el){ if(!QNOSHOW) return; var v=Math.max(0,Math.min(100,Number(el.value)||0)); QNOSHOW.techs[i].pct=v; nsAmts(); }
+/* อัปเดตเฉพาะตัวเลขค่าคอม (ไม่วาดทั้งหน้าต่างใหม่ระหว่างพิมพ์ %) */
+function nsAmts(){ var q=QNOSHOW.quote, t=QNOSHOW.techs, a=nsShares(q.comm, QNOSHOW.mode, t.map(function(x){ return x.pct; }));
+  t.forEach(function(_,i){ var e=document.getElementById('nsAmt'+i); if(e) e.textContent=fmt(a[i])+' ฿'; });
+  var tot=a.reduce(function(s,x){ return s+x; },0), sh=Number(q.deposit)-tot, w=document.getElementById('nsShort');
+  if(w) w.innerHTML=sh<0?('<div style="border-top:1px solid var(--line);margin:9px 0 7px"></div><div class="mini" style="margin:0;color:var(--crit)">มัดจำ <b>'+fmt(q.deposit)+'</b> ฿ ไม่พอจ่ายค่าคอม · <b>ร้านรับส่วนขาด '+fmt(Math.abs(sh))+' ฿</b></div><div class="mini" style="margin:6px 0 0;color:var(--crit)">⚠ ช่างยังได้ค่าคอมเต็มจำนวน ส่วนที่ขาดร้านรับเอง</div>'):''; return a; }
 function renderNoShow(){
   var w=document.getElementById('qAct'); if(!w) return;
   if(QNOSHOW.loading){ w.innerHTML='<div class="mini" style="text-align:center">กำลังคำนวณค่าคอม…</div>'; return; }
   /* ⚠ bootstrap ส่งมาในชื่อ technicians — เดิมอ่าน DATA.techs จึงได้ลิสต์ว่างตลอด เลือกช่างไม่ได้เลย */
   var q=QNOSHOW.quote, techs=((DATA&&DATA.technicians)||[]).filter(function(t){ return String(t.name||'').trim(); });
+  var T=QNOSHOW.techs, many=T.length>1, md=QNOSHOW.mode;
+  var amts=nsShares(q.comm, md, T.map(function(x){ return x.pct; }));
+  var tname=function(id){ var t=techs.filter(function(x){ return String(x.tech_id)===String(id); })[0]; return t?t.name:'ช่างคนที่ '; };
   var h='<div class="warn" style="margin-bottom:10px">บันทึกว่า<b>ลูกค้าไม่มาตามนัด</b> — ร้านยึดมัดจำ ช่างได้ค่าคอมตามเกณฑ์</div>';
   h+='<label class="lbl">ช่างที่ได้ค่าคอม</label>';
-  h+= techs.length
-    ? ('<select class="in" onchange="nsTech(this.value)"><option value="">— เลือกช่าง —</option>'+
-       techs.map(function(t){ return '<option value="'+esc(t.tech_id)+'"'+(String(t.tech_id)===String(QNOSHOW.tech)?' selected':'')+'>'+esc(t.name)+'</option>'; }).join('')+'</select>')
-    : '<div class="warn" style="margin:0">ยังไม่มีรายชื่อช่างในระบบ — ให้ผู้จัดการเพิ่มช่างก่อน</div>';
+  if(!techs.length) h+='<div class="warn" style="margin:0">ยังไม่มีรายชื่อช่างในระบบ — ให้ผู้จัดการเพิ่มช่างก่อน</div>';
+  else {
+    h+=T.map(function(t,i){ return '<div class="nsrow" style="display:flex;gap:6px;align-items:center'+(i?';margin-top:6px':'')+'">'+
+      '<select class="in" style="flex:1;min-width:0" onchange="nsTech('+i+',this.value)"><option value="">— เลือกช่าง —</option>'+
+        techs.map(function(x){ return '<option value="'+esc(x.tech_id)+'"'+(String(x.tech_id)===String(t.id)?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select>'+
+      (many&&md==='pct'?'<input class="in nspct" type="number" inputmode="numeric" min="1" max="100" value="'+esc(t.pct)+'" oninput="nsPct('+i+',this)" style="width:74px;flex:none;text-align:right" aria-label="% ค่าคอมของช่างคนที่ '+(i+1)+'"><span class="mini" style="margin:0">%</span>':'')+
+      (i?'<button class="btn sec" style="flex:none;width:auto;padding:0 12px" onclick="nsDel('+i+')" aria-label="เอาช่างคนนี้ออก">✕</button>':'')+'</div>'; }).join('');
+    if(T.length<NS_MAX_) h+='<button class="btn sec" style="margin-top:8px;width:auto;padding:8px 14px" onclick="nsAdd()">+ เพิ่มช่าง</button>';
+    if(many) h+='<div class="nsmode" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+[['half','คนละครึ่ง'],['full','คนละเต็ม 100%'],['pct','กำหนด %']].map(function(m){
+      return '<button class="chipbtn'+(md===m[0]?' on':'')+'" onclick="nsMode(\''+m[0]+'\')">'+m[1]+'</button>'; }).join('')+'</div>';
+  }
   h+='<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)">'+
-     '<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="mini" style="margin:0">ค่าคอมที่ช่างได้</span>'+
-     '<b style="font-size:22px;color:var(--gold-soft)">'+fmt(q.comm)+' ฿</b></div>'+
-     '<div class="mini" style="margin:4px 0 0">'+esc(q.comm_label||'')+'</div>'+
+     (many
+       ? ('<div class="mini" style="margin:0 0 4px">ค่าคอมที่ช่างได้</div>'+T.map(function(t,i){ return '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px">'+
+            '<span>'+esc(t.id?tname(t.id):('ช่างคนที่ '+(i+1)))+'</span><b id="nsAmt'+i+'" style="font-size:20px;color:var(--gold-soft)">'+fmt(amts[i])+' ฿</b></div>'; }).join(''))
+       : ('<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="mini" style="margin:0">ค่าคอมที่ช่างได้</span>'+
+          '<b id="nsAmt0" style="font-size:22px;color:var(--gold-soft)">'+fmt(amts[0])+' ฿</b></div>'))+
+     '<div class="mini" style="margin:4px 0 0">'+esc(q.comm_label||'')+(many?' · ค่าคอมตามเกณฑ์ '+fmt(q.comm)+' ฿':'')+'</div>'+
      (q.comm_note?('<div class="mini" style="margin:2px 0 0;color:var(--faint)">'+esc(q.comm_note)+'</div>'):'')+
      /* ยอดฝั่งร้านโชว์เฉพาะตอนติดลบ — ปกติพนักงานไม่ต้องเห็นว่าร้านได้เท่าไหร่ */
-     (Number(q.shop)<0
-       ? ('<div style="border-top:1px solid var(--line);margin:9px 0 7px"></div>'+
-          '<div class="mini" style="margin:0;color:var(--crit)">มัดจำ <b>'+fmt(q.deposit)+'</b> ฿ ไม่พอจ่ายค่าคอม · <b>ร้านรับส่วนขาด '+fmt(Math.abs(q.shop))+' ฿</b></div>')
-       : '')+'</div>';
-  if(Number(q.shop)<0) h+='<div class="mini" style="margin-top:8px;color:var(--crit)">⚠ ช่างยังได้ค่าคอมเต็มจำนวน ส่วนที่ขาดร้านรับเอง</div>';
+     '<div id="nsShort"></div></div>';
   h+='<label class="lbl" style="margin-top:10px">เหตุผล (ไม่บังคับ)</label>'+
      '<input class="in" id="nsReason" placeholder="เช่น โทรไม่รับ / แจ้งยกเลิกกระชั้น">';
   h+='<div class="row2" style="margin-top:12px"><button class="btn sec" onclick="closeNoShow()">ย้อนกลับ</button>'+
      '<button class="btn" style="background:var(--crit);color:#fff" onclick="doNoShow()">ยืนยันผิดนัด</button></div>';
-  w.innerHTML=h; }
+  w.innerHTML=h; nsAmts(); }
 function doNoShow(){ if(!QNOSHOW||!QBK)return;
-  var reason=String((document.getElementById('nsReason')||{}).value||'').trim();
-  api('markNoShow',{booking_id:QBK.booking_id,tech_id:QNOSHOW.tech,reason:reason}).then(function(r){
+  var reason=nsReason().trim(), T=QNOSHOW.techs;
+  if(T.some(function(t){ return !t.id; })){ toast(T.length>1?'เลือกช่างให้ครบทุกแถว':'เลือกช่างที่จะได้ค่าคอมก่อน',1); return; }
+  if(T.length>1 && QNOSHOW.mode==='pct' && T.some(function(t){ return !(t.pct>0 && t.pct<=100); })){ toast('% ของช่างแต่ละคนต้องอยู่ระหว่าง 1–100',1); return; }
+  api('markNoShow',{booking_id:QBK.booking_id,tech_id:T[0].id,techs:T.map(function(t){ return {tech_id:t.id,pct:t.pct}; }),mode:QNOSHOW.mode,reason:reason}).then(function(r){
     if(!r||!r.ok){ toast((r&&r.message)||'บันทึกไม่สำเร็จ',1); return; }
     var d=r.data;
     QNOSHOW=null; closeLine();
-    toast('บันทึกผิดนัดแล้ว · ค่าคอม '+fmt(d.comm)+' ฿ รออนุมัติ');
+    toast('บันทึกผิดนัดแล้ว · ค่าคอม '+((d.techs&&d.techs.length>1)?d.techs.map(function(t){ return t.name+' '+fmt(t.amount)+' ฿'; }).join(' · '):(fmt(d.comm)+' ฿'))+' รออนุมัติ');
     loadQueue();
   }).catch(function(){ toast('เชื่อมต่อไม่สำเร็จ',1); }); }
 function doCancelBooking(){ if(!QBK)return; var id=QBK.booking_id;
