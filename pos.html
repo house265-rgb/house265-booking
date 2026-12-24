@@ -307,7 +307,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
     </div>
     <div class="cart" style="margin:0 0 12px">
       <div class="row2"><div><label class="lbl">วันที่</label><input id="qDate" class="in" type="date" onchange="loadQueue()"></div>
-        <div><label class="lbl">สถานะ</label><select id="qStatus" class="in" onchange="loadQueue()"><option value="">รอทำ (ค้างอยู่)</option><option value="รอ">รอยืนยัน</option><option value="ยืนยัน">ยืนยันแล้ว</option><option value="เช็คเอาต์">เช็คเอาต์แล้ว</option><option value="ยกเลิก">ยกเลิก</option><option value="all">ทั้งหมด</option></select></div></div>
+        <div><label class="lbl">สถานะ</label><select id="qStatus" class="in" onchange="loadQueue()"><option value="">รอทำ (ค้างอยู่)</option><option value="รอ">รอยืนยัน</option><option value="ยืนยัน">ยืนยันแล้ว</option><option value="เช็คเอาต์">เช็คเอาต์แล้ว</option><option value="ยกเลิก">ยกเลิก</option><option value="ไม่มาตามนัด">ไม่มาตามนัด</option><option value="all">ทั้งหมด</option></select></div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
         <button class="chipbtn" onclick="qPreset(0)">วันนี้</button>
         <button class="chipbtn" onclick="qPreset(1)">พรุ่งนี้</button>
@@ -379,7 +379,7 @@ input[type=date],input[type=time],input[type=month],input[type=number]{-webkit-a
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxCgCMizPxSpNKDF_Zgrnq9k75wSixVmFKcC2guGhfLRrNmPXJftKvrzCG4m3uR9B-MnA/exec';
-var BUILD='P199-NOSHOWMULTI'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
+var BUILD='P200-NOSHOWSTATUS'; /* เวอร์ชันหน้าเว็บ — เทียบกับเวอร์ชันเซิร์ฟเวอร์ที่มุมบน ถ้าไม่ตรง = ยังไม่ได้ Deploy ครบ */
 var TOKEN='',DATA=null,FULL=false,CART=[],CAT='ต่อผม',PAY='เงินสด',BUSY=false,USERTECH='';
 window._promoId=''; window._recv=0; window._split=false; window._p2m='พร้อมเพย์'; window._p2a=0; window._slips=[];
 window._bookingId=''; window._bookingName=''; window._deposit=0; window._promoName='';
@@ -1341,7 +1341,10 @@ function svcById(id){ return (DATA.services||[]).filter(function(s){return Strin
 function colorNm(id){ if(!id)return ''; var c=(DATA.colors||[]).filter(function(x){return String(x.color_id)===String(id)||String(x.name)===String(id);})[0]; return c?String(c.name):String(id); }
 function initQueueDate(){ var d=document.getElementById('qDate'); if(d&&!d.value)d.value=todayStr(); }
 function qPreset(n){ var d=document.getElementById('qDate'); if(n==='all'){ d.value=''; } else { var x=new Date(); x.setDate(x.getDate()+n); d.value=ymd_(x); } loadQueue(); }
-function qStatusBadge(s){ if(s==='เช็คเอาต์')return '<span class="badge ok">✓ เช็คเอาต์</span>'; if(s==='ยกเลิก')return '<span class="badge bad">ยกเลิก</span>'; if(s==='ยืนยัน')return '<span class="badge ok">✓ ยืนยัน</span>'; return '<span class="badge warn">⏳ รอ</span>'; }
+/* สถานะที่จบแล้ว (นิยามเดียวกับ BK_DEAD_ ใน Core) — 24 ธ.ค. 2026: คิวผิดนัดเคยขึ้นป้าย "⏳ รอ" และค้างในรายการรอทำ */
+var Q_DEAD_=['ยกเลิก','cancelled','เช็คเอาต์','ไม่มา','ไม่มาตามนัด'];
+function qStatusBadge(s){ if(s==='เช็คเอาต์')return '<span class="badge ok">✓ เช็คเอาต์</span>'; if(s==='ยกเลิก')return '<span class="badge bad">ยกเลิก</span>';
+  if(s==='ไม่มาตามนัด'||s==='ไม่มา')return '<span class="badge bad">🚫 ไม่มาตามนัด</span>'; if(s==='ยืนยัน')return '<span class="badge ok">✓ ยืนยัน</span>'; return '<span class="badge warn">⏳ รอ</span>'; }
 function loadQueue(){ var box=document.getElementById('queueBox'); if(!box)return;
   var date=(document.getElementById('qDate')||{}).value||'', stSel=(document.getElementById('qStatus')||{}).value;
   box.innerHTML='<div class="empty">กำลังโหลด…</div>';
@@ -1350,7 +1353,7 @@ function loadQueue(){ var box=document.getElementById('queueBox'); if(!box)retur
     if(!r||!r.ok){ box.innerHTML='<div class="empty">'+esc((r&&r.message)||'โหลดไม่สำเร็จ')+'</div>'; if(sum)sum.innerHTML=''; return; }
     var list=r.data.bookings||[];
     var stuckHtml=stuckCard(r.data.stuck);
-    if(stSel===''||stSel==null){ list=list.filter(function(b){return b.status!=='เช็คเอาต์'&&b.status!=='ยกเลิก';}); }
+    if(stSel===''||stSel==null){ list=list.filter(function(b){ return Q_DEAD_.indexOf(String(b.status||''))<0; }); }   // รอทำ = ยังไม่จบ (ไม่รวมผิดนัด)
     if(sum)sum.innerHTML='พบ <b>'+fmt(list.length)+'</b> คิว · '+(date?esc(date):'ทุกวัน');
     if(!list.length){ box.innerHTML=stuckHtml+'<div class="empty">ไม่มีคิวตามเงื่อนไข</div>'; return; }
     if(date){ box.innerHTML=stuckHtml+list.map(qRow).join(''); return; }
@@ -1416,8 +1419,10 @@ function openQueueBooking(id){ QCANCEL=false; RS=null; RSSLIP=null; var body=doc
     /* หมายเหตุของลูกค้า — ช่างต้องเห็นก่อนลงมือ (แพ้สารเคมี · ขอช่างผู้หญิง · มาสาย) */
     if(bk.customer_note) h+='<div class="insrow" style="margin-top:10px;border-color:var(--gold-dim);background:var(--gold-ghost)"><b>📝 หมายเหตุจากลูกค้า</b><br>'+esc(bk.customer_note).replace(/\n/g,'<br>')+'</div>';
     h+='<div class="tot"><span>ยอดประเมิน</span><b>'+fmt(bk.suggest_total)+' ฿</b></div>';
-    h+='<div class="tot"><span>มัดจำที่ชำระแล้ว</span><b style="color:var(--ok)">'+fmt(bk.deposit)+' ฿</b></div>';
-    h+='<div class="tot grand"><span>คงเหลือเก็บหน้าร้าน</span><b>'+fmt(Math.max(0,Number(bk.suggest_total)-Number(bk.deposit)))+'</b></div>';
+    /* ผิดนัดแล้ว: มัดจำถูกยึด ไม่มียอดเก็บหน้าร้าน (เดิมขึ้น "มัดจำ 0 · คงเหลือ 5,400" ชวนเข้าใจผิด · 24 ธ.ค. 2026) */
+    if(bk.status==='ไม่มาตามนัด'||bk.status==='ไม่มา') h+='<div class="tot"><span>มัดจำที่ยึด (ผิดนัด)</span><b style="color:var(--crit)">'+fmt(bk.deposit_forfeited||0)+' ฿</b></div>';
+    else { h+='<div class="tot"><span>มัดจำที่ชำระแล้ว</span><b style="color:var(--ok)">'+fmt(bk.deposit)+' ฿</b></div>';
+      h+='<div class="tot grand"><span>คงเหลือเก็บหน้าร้าน</span><b>'+fmt(Math.max(0,Number(bk.suggest_total)-Number(bk.deposit)))+'</b></div>'; }
     h+='<div id="qAct" style="margin-top:14px"></div>';
     body.innerHTML=h; renderQueueActions();
   }).catch(function(){ body.innerHTML='<div class="empty">เชื่อมต่อไม่สำเร็จ</div>'; }); }
